@@ -1,0 +1,621 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { auth, db, storage } from '../firebase/config';
+import { handleFirestoreError, OperationType } from '../firebase/errors';
+import type {
+  AdminUser,
+  AuditLog,
+  CertificateVerification,
+  CertificationRecord,
+  CommunityEvent,
+  Dealer,
+  InventoryRecord,
+  Product,
+  ProductEnquiry,
+  ServiceCatalogItem,
+  ServiceRequest,
+  SiteSettings,
+  TransactionRecord,
+  WarrantyClaim,
+  WarrantyRecord,
+  WtbEnquiry,
+  WtsEnquiry,
+} from '../types/models';
+import { DEFAULT_SERVICE_CATALOG, DEFAULT_SITE_SETTINGS, HARDWARE_CATEGORIES } from '../data/defaults';
+import { generateRefId, sanitizeId } from '../utils/format';
+
+// ---------------------------------------------------------------------------
+// Image Upload (Firebase Storage with strict client checks)
+// ---------------------------------------------------------------------------
+export async function uploadImageFile(
+  file: File,
+  folder: 'products' | 'certificates' | 'enquiries/wtb' | 'enquiries/wts' | 'enquiries/services'
+): Promise<string> {
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowed.includes(file.type)) {
+    throw new Error('Only JPG, PNG, and WebP images are allowed.');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Image must be 5 MB or smaller.');
+  }
+  const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  const storageRef = ref(storage, `${folder}/${safeName}`);
+  try {
+    await uploadBytes(storageRef, file, { contentType: file.type });
+    return await getDownloadURL(storageRef);
+  } catch (err) {
+    console.warn('Storage upload unavailable:', err);
+    throw new Error(
+      'Image upload requires Firebase Storage to be enabled on your project. You can paste a valid image URL instead or continue without an image.'
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Optional Layer-2 Notification Relay (WhatsApp Cloud API via server)
+// ---------------------------------------------------------------------------
+export interface NotificationDispatchResult {
+  sent: boolean;
+  mode: string;
+  message: string;
+}
+
+export async function dispatchAdminNotification(
+  type: 'WTB' | 'WTS' | 'SERVICE' | 'PRODUCT',
+  refId: string,
+  summary: string
+): Promise<NotificationDispatchResult> {
+  try {
+    const res = await fetch('/api/notify/whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, refId, summary: summary.slice(0, 580) }),
+    });
+    return (await res.json()) as NotificationDispatchResult;
+  } catch {
+    return {
+      sent: false,
+      mode: 'offline',
+      message: 'Saved in database. Use the WhatsApp button below to message THEOS PC directly.',
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Audit Log Helper (Admin-only, append-only)
+// ---------------------------------------------------------------------------
+export async function logAdminAction(
+  action: string,
+  entityType: string,
+  entityId: string,
+  summary: string
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await addDoc(collection(db, 'auditLogs'), {
+      actorUid: user.uid,
+      actorEmail: (user.email || 'unknown').slice(0, 120),
+      action: action.slice(0, 60),
+      entityType: entityType.slice(0, 60),
+      entityId: sanitizeId(entityId),
+      summary: summary.slice(0, 500),
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('Audit log skipped:', err);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Public Reads
+// ---------------------------------------------------------------------------
+export async function fetchPublicProducts(maxItems = 80): Promise<Product[]> {
+  try {
+    const q = query(collection(db, 'products'), orderBy('updatedAt', 'desc'), limit(maxItems));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Product, 'id'>) }));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'products');
+  }
+}
+
+export async function fetchPublicProductById(id: string): Promise<Product | null> {
+  try {
+    const snap = await getDoc(doc(db, 'products', sanitizeId(id)));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...(snap.data() as Omit<Product, 'id'>) };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `products/${id}`);
+  }
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettings> {
+  try {
+    const snap = await getDoc(doc(db, 'siteSettings', 'public'));
+    if (!snap.exists()) return DEFAULT_SITE_SETTINGS;
+    return { ...DEFAULT_SITE_SETTINGS, ...(snap.data() as Partial<SiteSettings>) };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function fetchServiceCatalog(): Promise<ServiceCatalogItem[]> {
+  try {
+    const q = query(collection(db, 'serviceCatalog'), orderBy('sortOrder', 'asc'), limit(100));
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      return DEFAULT_SERVICE_CATALOG.map((item, idx) => ({ id: `default-${idx}`, ...item }));
+    }
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ServiceCatalogItem, 'id'>) }));
+  } catch {
+    return DEFAULT_SERVICE_CATALOG.map((item, idx) => ({ id: `default-${idx}`, ...item }));
+  }
+}
+
+export async function fetchCommunityEvents(maxItems = 30): Promise<CommunityEvent[]> {
+  try {
+    const q = query(collection(db, 'communityEvents'), orderBy('createdAt', 'desc'), limit(maxItems));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CommunityEvent, 'id'>) }));
+  } catch {
+    return [];
+  }
+}
+
+export async function verifyPublicCertificate(certificateId: string): Promise<CertificateVerification | null> {
+  const cleanId = sanitizeId(certificateId.trim().toUpperCase());
+  if (!cleanId) return null;
+  try {
+    const snap = await getDoc(doc(db, 'certificateVerifications', cleanId));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...(snap.data() as Omit<CertificateVerification, 'id'>) };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `certificateVerifications/${cleanId}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Public Intake Creates (Save to Firestore FIRST)
+// ---------------------------------------------------------------------------
+export async function submitProductEnquiry(input: {
+  productId: string;
+  productName: string;
+  customerName: string;
+  whatsapp: string;
+  email?: string;
+  location: string;
+  message: string;
+}): Promise<string> {
+  const refId = generateRefId('ENQ');
+  const payload: Record<string, unknown> = {
+    refId,
+    productId: sanitizeId(input.productId),
+    productName: input.productName.trim().slice(0, 140),
+    customerName: input.customerName.trim().slice(0, 100),
+    whatsapp: input.whatsapp.trim().slice(0, 20),
+    location: input.location.trim().slice(0, 100),
+    message: input.message.trim().slice(0, 1500),
+    status: 'ENQUIRY RECEIVED',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (input.email?.trim()) payload.email = input.email.trim().slice(0, 120);
+
+  try {
+    await setDoc(doc(db, 'productEnquiries', refId), payload);
+    return refId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `productEnquiries/${refId}`);
+  }
+}
+
+export async function submitWtbEnquiry(input: {
+  customerName: string;
+  whatsapp: string;
+  email?: string;
+  category: string;
+  productName: string;
+  preferredBrand?: string;
+  quantity: number;
+  conditionPreference: 'New' | 'Used' | 'Either';
+  budgetMin: number;
+  budgetMax: number;
+  expectedPurchaseDate?: string;
+  location: string;
+  pinCode: string;
+  notes?: string;
+  referenceImageUrl?: string;
+}): Promise<string> {
+  const refId = generateRefId('WTB');
+  const payload: Record<string, unknown> = {
+    refId,
+    customerName: input.customerName.trim().slice(0, 100),
+    whatsapp: input.whatsapp.trim().slice(0, 20),
+    category: input.category.trim().slice(0, 60),
+    productName: input.productName.trim().slice(0, 140),
+    quantity: Math.max(1, Math.min(1000, Math.round(input.quantity || 1))),
+    conditionPreference: input.conditionPreference,
+    budgetMin: Math.max(0, Number(input.budgetMin) || 0),
+    budgetMax: Math.max(0, Number(input.budgetMax) || 0),
+    location: input.location.trim().slice(0, 100),
+    pinCode: input.pinCode.trim().slice(0, 12),
+    status: 'ENQUIRY RECEIVED',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (input.email?.trim()) payload.email = input.email.trim().slice(0, 120);
+  if (input.preferredBrand?.trim()) payload.preferredBrand = input.preferredBrand.trim().slice(0, 60);
+  if (input.expectedPurchaseDate?.trim()) payload.expectedPurchaseDate = input.expectedPurchaseDate.trim().slice(0, 40);
+  if (input.notes?.trim()) payload.notes = input.notes.trim().slice(0, 2000);
+  if (input.referenceImageUrl?.trim()) payload.referenceImageUrl = input.referenceImageUrl.trim().slice(0, 600);
+
+  try {
+    await setDoc(doc(db, 'wtbEnquiries', refId), payload);
+    return refId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `wtbEnquiries/${refId}`);
+  }
+}
+
+export async function submitWtsEnquiry(input: {
+  sellerName: string;
+  whatsapp: string;
+  email?: string;
+  category: string;
+  brand: string;
+  exactModel: string;
+  quantity: number;
+  expectedPrice: number;
+  condition: 'New' | 'Used' | 'Refurbished' | 'Recovered';
+  purchaseDate?: string;
+  remainingWarranty?: string;
+  hasInvoice: boolean;
+  knownIssues?: string;
+  previousRepairs?: string;
+  physicalDamage?: string;
+  missingComponents?: string;
+  serialNumber?: string;
+  imageUrls?: string[];
+  location: string;
+  pinCode: string;
+  notes?: string;
+  ownerConfirmed: boolean;
+  inspectionAgreed: boolean;
+}): Promise<string> {
+  const refId = generateRefId('WTS');
+  const payload: Record<string, unknown> = {
+    refId,
+    sellerName: input.sellerName.trim().slice(0, 100),
+    whatsapp: input.whatsapp.trim().slice(0, 20),
+    category: input.category.trim().slice(0, 60),
+    brand: input.brand.trim().slice(0, 60),
+    exactModel: input.exactModel.trim().slice(0, 140),
+    quantity: Math.max(1, Math.min(1000, Math.round(input.quantity || 1))),
+    expectedPrice: Math.max(0, Number(input.expectedPrice) || 0),
+    condition: input.condition,
+    hasInvoice: Boolean(input.hasInvoice),
+    location: input.location.trim().slice(0, 100),
+    pinCode: input.pinCode.trim().slice(0, 12),
+    ownerConfirmed: Boolean(input.ownerConfirmed),
+    inspectionAgreed: Boolean(input.inspectionAgreed),
+    status: 'ENQUIRY RECEIVED',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (input.email?.trim()) payload.email = input.email.trim().slice(0, 120);
+  if (input.purchaseDate?.trim()) payload.purchaseDate = input.purchaseDate.trim().slice(0, 40);
+  if (input.remainingWarranty?.trim()) payload.remainingWarranty = input.remainingWarranty.trim().slice(0, 120);
+  if (input.knownIssues?.trim()) payload.knownIssues = input.knownIssues.trim().slice(0, 1200);
+  if (input.previousRepairs?.trim()) payload.previousRepairs = input.previousRepairs.trim().slice(0, 1000);
+  if (input.physicalDamage?.trim()) payload.physicalDamage = input.physicalDamage.trim().slice(0, 1000);
+  if (input.missingComponents?.trim()) payload.missingComponents = input.missingComponents.trim().slice(0, 600);
+  if (input.serialNumber?.trim()) payload.serialNumber = input.serialNumber.trim().slice(0, 120);
+  if (input.imageUrls?.length) payload.imageUrls = input.imageUrls.slice(0, 8);
+  if (input.notes?.trim()) payload.notes = input.notes.trim().slice(0, 2000);
+
+  try {
+    await setDoc(doc(db, 'wtsEnquiries', refId), payload);
+    return refId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `wtsEnquiries/${refId}`);
+  }
+}
+
+export async function submitServiceRequest(input: {
+  customerName: string;
+  phone: string;
+  email?: string;
+  deviceCategory: string;
+  brand: string;
+  model: string;
+  serialNumber?: string;
+  issueDescription: string;
+  previousRepairHistory?: string;
+  serviceType: string;
+  modePreference: 'Off-site' | 'On-site' | 'Flexible';
+  location: string;
+  preferredSlot?: string;
+  imageUrls?: string[];
+  additionalInfo?: string;
+}): Promise<string> {
+  const refId = generateRefId('SRV');
+  const payload: Record<string, unknown> = {
+    refId,
+    customerName: input.customerName.trim().slice(0, 100),
+    phone: input.phone.trim().slice(0, 20),
+    deviceCategory: input.deviceCategory.trim().slice(0, 60),
+    brand: input.brand.trim().slice(0, 60),
+    model: input.model.trim().slice(0, 120),
+    issueDescription: input.issueDescription.trim().slice(0, 2000),
+    serviceType: input.serviceType.trim().slice(0, 120),
+    modePreference: input.modePreference,
+    location: input.location.trim().slice(0, 120),
+    status: 'ENQUIRY RECEIVED',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (input.email?.trim()) payload.email = input.email.trim().slice(0, 120);
+  if (input.serialNumber?.trim()) payload.serialNumber = input.serialNumber.trim().slice(0, 120);
+  if (input.previousRepairHistory?.trim()) payload.previousRepairHistory = input.previousRepairHistory.trim().slice(0, 1000);
+  if (input.preferredSlot?.trim()) payload.preferredSlot = input.preferredSlot.trim().slice(0, 80);
+  if (input.imageUrls?.length) payload.imageUrls = input.imageUrls.slice(0, 8);
+  if (input.additionalInfo?.trim()) payload.additionalInfo = input.additionalInfo.trim().slice(0, 1500);
+
+  try {
+    await setDoc(doc(db, 'serviceRequests', refId), payload);
+    return refId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `serviceRequests/${refId}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Admin Helpers
+// ---------------------------------------------------------------------------
+export async function fetchAdminCollection<T extends { id: string }>(
+  colName: string,
+  orderField = 'createdAt',
+  maxItems = 150
+): Promise<T[]> {
+  try {
+    const q = query(collection(db, colName), orderBy(orderField, 'desc'), limit(maxItems));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ ...(d.data() as Record<string, unknown>), id: d.id }) as T);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, colName);
+  }
+}
+
+export async function saveProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string): Promise<string> {
+  const docId = existingId ? sanitizeId(existingId) : sanitizeId(product.productCode || generateRefId('PRD'));
+  const cleanPayload: Record<string, unknown> = {
+    productCode: product.productCode.trim().slice(0, 40),
+    name: product.name.trim().slice(0, 140),
+    brand: product.brand.trim().slice(0, 60),
+    model: product.model.trim().slice(0, 80),
+    category: product.category.trim().slice(0, 60),
+    condition: product.condition,
+    price: Math.max(0, Number(product.price) || 0),
+    negotiable: Boolean(product.negotiable),
+    images: (product.images || []).filter(Boolean).slice(0, 10),
+    description: product.description.trim().slice(0, 3000),
+    knownDefects: product.knownDefects.trim().slice(0, 1000),
+    testingStatus: product.testingStatus.trim().slice(0, 120),
+    tspcStatus: product.tspcStatus,
+    warrantyAvailable: Boolean(product.warrantyAvailable),
+    sellerType: product.sellerType,
+    stockOwnership: product.stockOwnership,
+    location: product.location.trim().slice(0, 100),
+    status: product.status,
+    lastConfirmedAt: product.lastConfirmedAt.trim().slice(0, 40),
+    updatedAt: serverTimestamp(),
+  };
+  if (product.tspcCertId?.trim()) cleanPayload.tspcCertId = product.tspcCertId.trim().slice(0, 60);
+  if (product.warrantyDuration?.trim()) cleanPayload.warrantyDuration = product.warrantyDuration.trim().slice(0, 80);
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(db, 'products', docId), cleanPayload);
+      await logAdminAction('UPDATE', 'product', docId, `Updated listing ${product.name} (${product.status})`);
+    } else {
+      await setDoc(doc(db, 'products', docId), { ...cleanPayload, createdAt: serverTimestamp() });
+      await logAdminAction('CREATE', 'product', docId, `Created listing ${product.name}`);
+    }
+    return docId;
+  } catch (err) {
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `products/${docId}`);
+  }
+}
+
+export async function deleteDocumentByPath(colName: string, docId: string, label: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, colName, docId));
+    await logAdminAction('DELETE', colName, docId, `Deleted ${label}`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${colName}/${docId}`);
+  }
+}
+
+export async function updateAdminDoc(
+  colName: string,
+  docId: string,
+  updates: Record<string, unknown>,
+  auditSummary: string
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, colName, docId), { ...updates, updatedAt: serverTimestamp() });
+    await logAdminAction('UPDATE', colName, docId, auditSummary);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `${colName}/${docId}`);
+  }
+}
+
+export async function createAdminDoc(
+  colName: string,
+  customId: string | null,
+  payload: Record<string, unknown>,
+  auditSummary: string
+): Promise<string> {
+  try {
+    let id: string;
+    if (customId) {
+      id = sanitizeId(customId);
+      await setDoc(doc(db, colName, id), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const refDoc = await addDoc(collection(db, colName), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      id = refDoc.id;
+    }
+    await logAdminAction('CREATE', colName, id, auditSummary);
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, colName);
+  }
+}
+
+export async function saveCertificationAndPublicProjection(
+  cert: Omit<CertificationRecord, 'id' | 'createdAt' | 'updatedAt'>,
+  isEdit: boolean
+): Promise<string> {
+  const certId = sanitizeId(cert.certificateId.trim().toUpperCase());
+  const internalPayload: Record<string, unknown> = {
+    ...cert,
+    certificateId: certId,
+    updatedAt: serverTimestamp(),
+  };
+  // Public sanitized projection strictly omits serialNumber & privateNotes
+  const publicPayload: Record<string, unknown> = {
+    certificateId: certId,
+    productName: cert.productName.trim().slice(0, 140),
+    brand: cert.brand.trim().slice(0, 60),
+    model: cert.model.trim().slice(0, 100),
+    category: cert.category.trim().slice(0, 60),
+    condition: (cert.condition || '').slice(0, 40),
+    physicalCondition: (cert.physicalCondition || '').slice(0, 600),
+    portInspection: (cert.portInspection || '').slice(0, 600),
+    functionalTesting: (cert.functionalTesting || '').slice(0, 600),
+    stressTesting: (cert.stressTesting || '').slice(0, 600),
+    temperatureNotes: (cert.temperatureNotes || '').slice(0, 400),
+    componentVerification: (cert.componentVerification || '').slice(0, 600),
+    knownFaults: (cert.knownFaults || '').slice(0, 800),
+    repairHistorySummary: (cert.repairHistory || '').slice(0, 800),
+    inspectionDate: cert.inspectionDate.slice(0, 40),
+    technicianName: cert.technicianName.slice(0, 80),
+    status: cert.status,
+    supportingImages: (cert.supportingImages || []).filter(Boolean).slice(0, 8),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (isEdit) {
+      await updateDoc(doc(db, 'certifications', certId), internalPayload);
+      await setDoc(doc(db, 'certificateVerifications', certId), publicPayload, { merge: true });
+    } else {
+      await setDoc(doc(db, 'certifications', certId), { ...internalPayload, createdAt: serverTimestamp() });
+      await setDoc(doc(db, 'certificateVerifications', certId), { ...publicPayload, createdAt: serverTimestamp() });
+    }
+    await logAdminAction(isEdit ? 'UPDATE' : 'CREATE', 'certifications', certId, `Saved TSPC certificate ${certId} (${cert.status})`);
+    return certId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `certifications/${certId}`);
+  }
+}
+
+export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
+  try {
+    await setDoc(
+      doc(db, 'siteSettings', 'public'),
+      { ...settings, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    await logAdminAction('UPDATE', 'siteSettings', 'public', 'Updated public site settings & community links');
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'siteSettings/public');
+  }
+}
+
+// Explicit one-time admin initialization (never runs on mount)
+export async function initializeDefaultCatalogData(): Promise<void> {
+  try {
+    await setDoc(
+      doc(db, 'siteSettings', 'public'),
+      { ...DEFAULT_SITE_SETTINGS, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+
+    for (let i = 0; i < HARDWARE_CATEGORIES.length; i++) {
+      const name = HARDWARE_CATEGORIES[i];
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      await setDoc(
+        doc(db, 'categories', slug),
+        { name, slug, sortOrder: i + 1, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    }
+
+    for (const item of DEFAULT_SERVICE_CATALOG) {
+      const id = sanitizeId(`${item.group}-${item.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+      await setDoc(
+        doc(db, 'serviceCatalog', id),
+        { ...item, createdAt: serverTimestamp(), updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    }
+
+    await logAdminAction('SEED', 'catalog', 'defaults', 'Initialized default categories, service rates, and site settings');
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'serviceCatalog');
+  }
+}
+
+export async function fetchAdmins(): Promise<AdminUser[]> {
+  return fetchAdminCollection<AdminUser>('admins', 'createdAt', 50);
+}
+
+export async function checkIsUserAdminDoc(uid: string): Promise<boolean> {
+  try {
+    const snap = await getDoc(doc(db, 'admins', uid));
+    return snap.exists() && snap.data()?.active !== false;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchRecentAuditLogs(): Promise<AuditLog[]> {
+  return fetchAdminCollection<AuditLog>('auditLogs', 'createdAt', 80);
+}
+
+export type {
+  Dealer,
+  InventoryRecord,
+  ProductEnquiry,
+  ServiceRequest,
+  TransactionRecord,
+  WarrantyClaim,
+  WarrantyRecord,
+  WtbEnquiry,
+  WtsEnquiry,
+};
+export { where };

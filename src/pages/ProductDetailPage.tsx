@@ -1,0 +1,336 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, CheckCircle2, MessageCircle, ShieldCheck } from 'lucide-react';
+import { useSite } from '../context/SiteContext';
+import { useToast } from '../components/Toast';
+import {
+  dispatchAdminNotification,
+  fetchPublicProductById,
+  submitProductEnquiry,
+} from '../services/db';
+import type { Product } from '../types/models';
+import { buildWhatsAppUrl, formatINR } from '../utils/format';
+import { HardwareVisual } from '../components/HardwareVisual';
+import { getReadableErrorMessage } from '../firebase/errors';
+
+interface ProductDetailPageProps {
+  productId: string;
+  onNavigate: (path: string) => void;
+}
+
+export function ProductDetailPage({ productId, onNavigate }: ProductDetailPageProps) {
+  const { settings } = useSite();
+  const { showToast } = useToast();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedImage, setSelectedImage] = useState(0);
+
+  const [customerName, setCustomerName] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [email, setEmail] = useState('');
+  const [location, setLocation] = useState('');
+  const [message, setMessage] = useState('Hi, I would like to confirm availability for this item.');
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [notifyNote, setNotifyNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    fetchPublicProductById(productId)
+      .then((item) => {
+        if (active) setProduct(item);
+      })
+      .catch(() => {
+        if (active) setProduct(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [productId]);
+
+  const handleEnquirySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!product) return;
+    if (customerName.trim().length < 2 || whatsapp.trim().length < 8 || !location.trim()) {
+      showToast('Please enter your name, WhatsApp number, and location.', 'error');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const refId = await submitProductEnquiry({
+        productId: product.id,
+        productName: product.name,
+        customerName,
+        whatsapp,
+        email,
+        location,
+        message,
+      });
+      setSubmittedRef(refId);
+      const notify = await dispatchAdminNotification(
+        'PRODUCT',
+        refId,
+        `${product.name} (${formatINR(product.price)}) — ${customerName} (${location})`
+      );
+      setNotifyNote(notify.message);
+      showToast(`Enquiry saved (${refId})`, 'success');
+    } catch (err) {
+      showToast(getReadableErrorMessage(err), 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="h-96 bg-slate-200 rounded-xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-slate-900">Listing not found</h1>
+        <p className="text-sm text-slate-600 mt-2">This product may have been removed or is unavailable.</p>
+        <button
+          onClick={() => onNavigate('/buy')}
+          className="mt-6 px-5 py-2.5 bg-[#0B1220] text-white text-sm font-medium rounded-lg cursor-pointer"
+        >
+          Back to Marketplace
+        </button>
+      </div>
+    );
+  }
+
+  const images = product.images?.filter(Boolean) || [];
+  const waMessage = submittedRef
+    ? `Hi THEOS PC, I submitted a product enquiry.\nRef: ${submittedRef}\nProduct: ${product.name} (${product.productCode})\nPrice Listed: ${formatINR(product.price)}\nName: ${customerName}\nLocation: ${location}`
+    : `Hi THEOS PC, I would like to confirm availability for:\n${product.name} (${product.productCode}) — ${formatINR(product.price)}`;
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <button
+        onClick={() => onNavigate('/buy')}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 mb-6 cursor-pointer"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to Buy Hardware
+      </button>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Gallery & Technical Specs */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <HardwareVisual
+              src={images[selectedImage]}
+              alt={product.name}
+              category={product.category}
+              productCode={product.productCode}
+              className="aspect-[4/3]"
+            />
+            {images.length > 1 && (
+              <div className="p-3 border-t border-slate-100 flex gap-2 overflow-x-auto">
+                {images.map((img, idx) => (
+                  <button
+                    key={img + idx}
+                    onClick={() => setSelectedImage(idx)}
+                    className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
+                      idx === selectedImage ? 'border-emerald-600' : 'border-slate-200'
+                    }`}
+                  >
+                    <img src={img} alt={`${product.name} view ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900 mb-2">Product Description</h2>
+              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{product.description}</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6 pt-5 border-t border-slate-100 text-sm">
+              <div>
+                <p className="text-xs text-slate-500">Brand / Model</p>
+                <p className="font-medium text-slate-900 mt-0.5">{product.brand} · {product.model}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Condition</p>
+                <p className="font-medium text-slate-900 mt-0.5">{product.condition}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Testing Status</p>
+                <p className="font-medium text-slate-900 mt-0.5">{product.testingStatus || 'Not specified'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Warranty</p>
+                <p className="font-medium text-slate-900 mt-0.5">
+                  {product.warrantyAvailable ? product.warrantyDuration || 'Included (see invoice)' : 'No THEOS PC warranty stated'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Seller Type &amp; Stock Ownership</p>
+                <p className="font-medium text-slate-900 mt-0.5">{product.sellerType} · {product.stockOwnership}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Last Availability Confirmation</p>
+                <p className="font-mono text-xs text-slate-900 mt-0.5 tabular-nums">{product.lastConfirmedAt}</p>
+              </div>
+            </div>
+
+            <div className="pt-5 border-t border-slate-100">
+              <h3 className="text-sm font-semibold text-slate-900 mb-1">Known Defects / Disclosures</h3>
+              <p className="text-sm text-slate-600">{product.knownDefects || 'None disclosed at the time of listing.'}</p>
+            </div>
+
+            {product.tspcStatus !== 'Not Inspected' && (
+              <div className="pt-5 border-t border-slate-100 flex items-center justify-between gap-4">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">TSPC Inspection Status: {product.tspcStatus}</p>
+                    {product.tspcCertId && (
+                      <p className="text-xs font-mono text-slate-600 mt-0.5">ID: {product.tspcCertId}</p>
+                    )}
+                  </div>
+                </div>
+                {product.tspcCertId && (
+                  <button
+                    onClick={() => onNavigate(`/tspc?id=${encodeURIComponent(product.tspcCertId || '')}`)}
+                    className="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    Verify Record
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Purchase / Enquiry Module */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-6">
+            <p className="text-xs text-slate-500">
+              {product.category} · Code: <span className="font-mono">{product.productCode}</span>
+            </p>
+            <h1 className="font-display text-2xl font-bold text-slate-900 mt-1.5">{product.name}</h1>
+
+            <div className="mt-4 flex items-baseline gap-3">
+              <span className="font-mono text-3xl font-semibold text-slate-900 tabular-nums">
+                {formatINR(product.price)}
+              </span>
+              <span className="text-xs text-slate-500">{product.negotiable ? 'Negotiable' : 'Fixed price'} · No GST added</span>
+            </div>
+
+            <p className="mt-3 text-sm font-medium text-slate-800">
+              Status: {product.status} · Location: {product.location}
+            </p>
+
+            <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+              {settings.availabilityDisclaimer}
+            </div>
+
+            <div className="mt-5 pt-5 border-t border-slate-100">
+              {submittedRef ? (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                    <div>
+                      <h3 className="text-base font-semibold text-slate-900">Enquiry Saved</h3>
+                      <p className="text-sm text-slate-600 mt-1">
+                        Reference ID: <span className="font-mono font-semibold text-slate-900">{submittedRef}</span>
+                      </p>
+                      {notifyNote && <p className="text-xs text-slate-500 mt-1">{notifyNote}</p>}
+                    </div>
+                  </div>
+                  <a
+                    href={buildWhatsAppUrl(settings.whatsappPrimary, waMessage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Send Follow-Up on WhatsApp
+                  </a>
+                </div>
+              ) : (
+                <form onSubmit={handleEnquirySubmit} className="space-y-3">
+                  <h2 className="text-sm font-semibold text-slate-900">Submit Availability Enquiry</h2>
+                  <p className="text-xs text-slate-500">
+                    Online payment is disabled in v1. Your enquiry is saved first, then confirmed manually.
+                  </p>
+                  <input
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Your name *"
+                    maxLength={100}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      required
+                      value={whatsapp}
+                      onChange={(e) => setWhatsapp(e.target.value)}
+                      placeholder="WhatsApp number *"
+                      maxLength={20}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    <input
+                      required
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="City / Area *"
+                      maxLength={100}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email (optional)"
+                    maxLength={120}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <textarea
+                    required
+                    rows={3}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    maxLength={1500}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-2.5 px-4 bg-[#0B1220] hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    {submitting ? 'Saving Enquiry...' : 'Submit Enquiry'}
+                  </button>
+                  <a
+                    href={buildWhatsAppUrl(settings.whatsappPrimary, waMessage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-medium rounded-lg transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4 text-emerald-700" />
+                    Direct WhatsApp Message
+                  </a>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
