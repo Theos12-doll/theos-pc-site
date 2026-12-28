@@ -6,6 +6,8 @@ import {
   createAdminDoc,
   deleteDocumentByPath,
   saveProduct,
+  publishListingDraft,
+  moveInactiveListingToDraft,
   updateAdminDoc,
   uploadImageFile,
 } from '../../services/db';
@@ -25,6 +27,7 @@ import { getReadableErrorMessage } from '../../firebase/errors';
 
 interface AdminInventoryProps {
   products: Product[];
+  drafts: Product[];
   inventory: InventoryRecord[];
   onRefresh: () => Promise<void>;
 }
@@ -36,12 +39,14 @@ const EMPTY_PRODUCT: Omit<Product, 'id' | 'createdAt' | 'updatedAt'> = {
   model: '',
   category: HARDWARE_CATEGORIES[0],
   condition: 'Used',
+  conditionGrade: '',
+  quantity: 1,
   price: 0,
   negotiable: true,
   images: [],
   description: '',
   knownDefects: 'None disclosed.',
-  testingStatus: 'Tested working',
+  testingStatus: 'Not independently inspected',
   tspcStatus: 'Not Inspected',
   tspcCertId: '',
   warrantyAvailable: false,
@@ -53,14 +58,16 @@ const EMPTY_PRODUCT: Omit<Product, 'id' | 'createdAt' | 'updatedAt'> = {
   lastConfirmedAt: todayIST(),
 };
 
-export function AdminInventory({ products, inventory, onRefresh }: AdminInventoryProps) {
+export function AdminInventory({ products, drafts, inventory, onRefresh }: AdminInventoryProps) {
   const { showToast } = useToast();
-  const [subTab, setSubTab] = useState<'listings' | 'private'>('listings');
+  const [subTab, setSubTab] = useState<'listings' | 'drafts' | 'private'>('listings');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [form, setForm] = useState({ ...EMPTY_PRODUCT });
   const [imgUrlDraft, setImgUrlDraft] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Private inventory form
   const [invSku, setInvSku] = useState('');
@@ -89,16 +96,30 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
 
   const handleSaveProduct = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving || uploading || (subTab === 'drafts' && !reviewed)) return;
+    setSaving(true);
     try {
       const code = form.productCode.trim() || generateRefId('PRD');
-      await saveProduct({ ...form, productCode: code }, editingId);
-      showToast(editingId ? 'Listing updated' : 'Listing published', 'success');
+      if (form.description.includes('Review specifications, inclusions, photos and disclosures before publishing.')) throw new Error('Replace the draft reminder with the actual reviewed product description.');
+      if (form.quantity === 0 && ['AVAILABLE','RESERVED','ENQUIRY RECEIVED'].includes(form.status)) throw new Error('Zero stock requires Sold or Unavailable status.');
+      if (form.warrantyAvailable && !form.warrantyDuration?.trim()) throw new Error('Enter the agreed warranty duration or uncheck warranty.');
+      if (subTab === 'drafts' && editingId) {
+        await publishListingDraft(editingId, { ...form, productCode: code, lastConfirmedAt: todayIST() });
+        setSubTab('listings');
+        showToast('Reviewed listing published to Buy Hardware.', 'success');
+      } else {
+        await saveProduct({ ...form, productCode: code }, editingId);
+        showToast(editingId ? 'Listing updated' : 'Listing published', 'success');
+      }
       setShowForm(false);
       setEditingId(undefined);
       setForm({ ...EMPTY_PRODUCT, lastConfirmedAt: todayIST() });
+      setReviewed(false);
       await onRefresh();
     } catch (err) {
       showToast(getReadableErrorMessage(err), 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -138,16 +159,19 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex p-1 bg-slate-200/80 rounded-lg">
-          <button onClick={() => setSubTab('listings')} className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${subTab === 'listings' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>
+          <button onClick={() => { setSubTab('listings'); setShowForm(false); setEditingId(undefined); }} className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${subTab === 'listings' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>
             Public Listings ({products.length})
           </button>
-          <button onClick={() => setSubTab('private')} className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${subTab === 'private' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>
+          <button onClick={() => { setSubTab('drafts'); setShowForm(false); setEditingId(undefined); setReviewed(false); }} className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${subTab === 'drafts' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>
+            Review Drafts ({drafts.length})
+          </button>
+          <button onClick={() => { setSubTab('private'); setShowForm(false); setEditingId(undefined); }} className={`px-3.5 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${subTab === 'private' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>
             Private Inventory ({inventory.length})
           </button>
         </div>
 
         <div className="flex gap-2">
-          <button
+          {subTab !== 'drafts' && <button
             onClick={() => {
               if (subTab === 'listings') {
                 exportToCsv('theospc-public-listings.csv', [
@@ -175,7 +199,7 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" /> CSV
-          </button>
+          </button>}
           {subTab === 'listings' && (
             <button
               onClick={() => {
@@ -191,17 +215,17 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
         </div>
       </div>
 
-      {subTab === 'listings' && showForm && (
+      {(subTab === 'listings' || subTab === 'drafts') && showForm && (
         <form onSubmit={handleSaveProduct} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <h2 className="text-base font-semibold text-slate-900">
-            {editingId ? 'Edit Public Listing' : 'Create Public Listing'}
+            {subTab === 'drafts' ? 'Review Before Publishing' : editingId ? 'Edit Public Listing' : 'Create Public Listing'}
           </h2>
           <p className="text-xs text-slate-500">
             Never enter serial numbers, purchase prices, or dealer phone numbers in a public listing. Record those in Private Inventory.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Product Name *" className="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-            <input value={form.productCode} onChange={(e) => setForm({ ...form, productCode: e.target.value })} placeholder="Code (auto)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" />
+            <input readOnly={subTab === 'drafts'} value={form.productCode} onChange={(e) => setForm({ ...form, productCode: e.target.value })} placeholder="Code (auto)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input required value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="Brand *" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
@@ -215,6 +239,16 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
               <option value="Refurbished">Refurbished</option>
               <option value="Recovered">Recovered</option>
             </select>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="text-xs font-medium text-slate-600">Condition detail
+              <select value={form.conditionGrade || ''} onChange={e => setForm({ ...form, conditionGrade: e.target.value as Product['conditionGrade'] })} className="block mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="">Not graded</option><option>Like new</option><option>Good</option><option>Fair</option><option>For repair / parts</option>
+              </select>
+            </label>
+            <label className="text-xs font-medium text-slate-600">Quantity available (optional)
+              <input type="number" min="0" max="1000" step="1" value={form.quantity ?? ''} onChange={e => setForm({ ...form, quantity: e.target.value === '' ? undefined : Number(e.target.value) })} className="block mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input type="number" required min="0" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} placeholder="Asking Price ₹" className="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono" />
@@ -269,23 +303,47 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoUpload} className="sr-only" disabled={uploading} />
               </label>
               <input value={imgUrlDraft} onChange={(e) => setImgUrlDraft(e.target.value)} placeholder="Or image URL (https://...)" className="flex-1 min-w-[200px] px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-              <button type="button" onClick={() => { if (imgUrlDraft.trim()) { setForm((p) => ({ ...p, images: [...p.images, imgUrlDraft.trim()] })); setImgUrlDraft(''); } }} className="px-3 py-2 text-xs border border-slate-300 rounded-lg cursor-pointer">
+              <button type="button" onClick={() => { if (imgUrlDraft.trim()) { setForm((p) => ({ ...p, images: [...p.images, imgUrlDraft.trim()].slice(0, 10) })); setImgUrlDraft(''); } }} className="px-3 py-2 text-xs border border-slate-300 rounded-lg cursor-pointer">
                 Add URL
               </button>
             </div>
             {form.images.length > 0 && (
-              <p className="text-xs text-slate-500">{form.images.length} photo(s) attached.</p>
+              <div className="flex flex-wrap gap-3">
+                {form.images.map((url, index) => (
+                  <div key={index} className="relative w-24">
+                    <img src={url} alt={`Listing photo ${index + 1}`} referrerPolicy="no-referrer" className="h-20 w-24 rounded-lg border object-cover" />
+                    <button type="button" onClick={() => setForm(p => ({ ...p, images: p.images.filter((_, i) => i !== index) }))} className="mt-1 text-xs text-red-700 cursor-pointer">Remove photo</button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
+          {subTab === 'drafts' && <label className="flex items-start gap-2 text-sm text-slate-700 bg-brand-50 border border-brand-200 p-3 rounded-lg">
+            <input type="checkbox" required checked={reviewed} onChange={e => setReviewed(e.target.checked)} className="mt-1 accent-brand-600" />
+            I reviewed the asking price, condition, description and every image; removed private information; confirmed seller consent and availability; and verified any warranty or inspection claims.
+          </label>}
           <div className="flex gap-2">
-            <button type="submit" className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg cursor-pointer">
-              Save Listing
+            <button type="submit" disabled={saving || uploading || (subTab === 'drafts' && !reviewed)} className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg cursor-pointer">
+              {saving ? 'Saving…' : subTab === 'drafts' ? 'Approve & Publish' : 'Save Listing'}
             </button>
             <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 border border-slate-300 text-sm rounded-lg cursor-pointer">
               Cancel
             </button>
           </div>
         </form>
+      )}
+
+      {subTab === 'drafts' && (
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <h2 className="text-base font-semibold">Private seller drafts</h2>
+          <p className="text-xs text-slate-500 mt-1 mb-4">These are not visible on the marketplace. Review the seller enquiry and approve its public details first.</p>
+          {drafts.length === 0 ? <p className="text-sm text-slate-500 py-4">No drafts awaiting review.</p> : drafts.map(p => (
+            <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100">
+              <div><p className="font-semibold text-sm">{p.name}</p><p className="text-xs text-slate-500">{p.condition} · {p.location} · {formatINR(p.price)}</p></div>
+              <button type="button" onClick={() => { setEditingId(p.id); setForm({ ...EMPTY_PRODUCT, ...p, quantity: p.quantity, status: 'AVAILABLE' }); setReviewed(false); setShowForm(true); }} className="px-3 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold cursor-pointer">Review & edit</button>
+            </div>
+          ))}
+        </div>
       )}
 
       {subTab === 'listings' && (
@@ -309,7 +367,7 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
                   <tr key={p.id} className="hover:bg-slate-50">
                     <td className="py-3 px-4">
                       <p className="font-medium text-slate-900">{p.name}</p>
-                      <p className="font-mono text-xs text-slate-500">{p.productCode} · {p.condition}</p>
+                      <p className="font-mono text-xs text-slate-500">{p.productCode} · {p.condition} · {(p.viewCount ?? 0).toLocaleString('en-IN')} views</p>
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600">{p.stockOwnership}</td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums">{formatINR(p.price)}</td>
@@ -336,10 +394,15 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
                     </td>
                     <td className="py-3 px-4 font-mono text-xs text-slate-500">{p.lastConfirmedAt}</td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
+                      {p.status === 'UNAVAILABLE' && <button type="button" onClick={async () => {
+                        if (!window.confirm('Move this unavailable public listing into the private review queue? Its public detail link will stop working until it is republished.')) return;
+                        try { await moveInactiveListingToDraft(p.id); showToast('Moved into private Review Drafts.', 'success'); await onRefresh(); }
+                        catch (err) { showToast(getReadableErrorMessage(err), 'error'); }
+                      }} className="text-xs text-brand-700 font-medium cursor-pointer mr-2">Move to draft</button>}
                       <button
                         onClick={() => {
                           setEditingId(p.id);
-                          setForm({ ...EMPTY_PRODUCT, ...p });
+                          setForm({ ...EMPTY_PRODUCT, ...p, quantity: p.quantity });
                           setShowForm(true);
                         }}
                         className="p-1.5 text-slate-500 hover:text-slate-900 cursor-pointer"

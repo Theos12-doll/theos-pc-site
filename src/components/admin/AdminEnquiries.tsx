@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Download, MessageCircle, ArrowUpRight, Trash2 } from 'lucide-react';
 import { HARDWARE_CATEGORIES } from '../../data/defaults';
 import { useToast } from '../Toast';
-import { deleteDocumentByPath, saveProduct, updateAdminDoc } from '../../services/db';
+import { deleteDocumentByPath, convertWtsToDraft, updateAdminDoc } from '../../services/db';
 import type {
   ProductEnquiry,
   ProductEnquiryStatus,
@@ -11,7 +11,7 @@ import type {
   WtsEnquiry,
   WtsStatus,
 } from '../../types/models';
-import { buildWhatsAppUrl, formatINR, formatIST, generateRefId, sanitizeExternalUrl, todayIST } from '../../utils/format';
+import { buildWhatsAppUrl, formatINR, formatIST, sanitizeExternalUrl } from '../../utils/format';
 import { exportToCsv } from '../../utils/csv';
 import { getReadableErrorMessage } from '../../firebase/errors';
 
@@ -49,35 +49,30 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
 
   const convertWtsToListing = async (item: WtsEnquiry) => {
     try {
-      const code = generateRefId('PRD');
-      const productId = await saveProduct({
+      const code = 'PRD-' + item.id;
+      const productId = await convertWtsToDraft(item.id, {
         productCode: code,
         name: `${item.brand} ${item.exactModel}`,
         brand: item.brand,
         model: item.exactModel,
         category: item.category,
         condition: item.condition,
+        quantity: item.quantity,
         price: Number(priceDraft[item.id] ?? item.negotiatedPrice ?? item.expectedPrice) || 0,
         negotiable: true,
         images: item.imageUrls || [],
-        description: [item.notes, item.missingComponents ? `Missing: ${item.missingComponents}` : ''].filter(Boolean).join('\n') || `${item.brand} ${item.exactModel} sourced via WTS ${item.refId}.`,
-        knownDefects: [item.knownIssues, item.physicalDamage, item.previousRepairs].filter(Boolean).join(' · ') || 'To be confirmed on bench inspection.',
-        testingStatus: 'Pending bench inspection',
+        description: `${item.brand} ${item.exactModel}. Seller-described condition: ${item.condition}. Review specifications, inclusions, photos and disclosures before publishing.`,
+        knownDefects: [item.knownIssues, item.physicalDamage, item.previousRepairs].filter(Boolean).join(' · ') || 'No defects disclosed by seller; condition not independently verified.',
+        testingStatus: 'Seller-reported; not independently inspected',
         tspcStatus: 'Not Inspected',
         warrantyAvailable: false,
         sellerType: 'Individual',
         stockOwnership: 'Seller Consignment',
         location: item.location,
         status: 'UNAVAILABLE',
-        lastConfirmedAt: todayIST(),
+        lastConfirmedAt: '',
       });
-      await updateAdminDoc(
-        'wtsEnquiries',
-        item.id,
-        { status: 'CONVERTED', convertedProductId: productId },
-        `Converted WTS ${item.refId} to listing ${productId}`
-      );
-      showToast(`Converted ${item.refId} into draft listing (${productId}). Review and mark Available in Inventory.`, 'success');
+      showToast(`Private draft ${productId} created. Review in Listings & Inventory → Review Drafts, then publish.`, 'success');
       await onRefresh();
     } catch (err) {
       showToast(getReadableErrorMessage(err), 'error');
@@ -269,6 +264,7 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                     <p className="text-xs text-slate-500">
                       Serial (Private): <span className="font-mono">{item.serialNumber || 'Not provided'}</span> · Invoice: {item.hasInvoice ? 'Yes' : 'No'} · Warranty: {item.remainingWarranty || 'None'}
                     </p>
+                    <p className="text-xs text-slate-600">Requested support: {item.assuranceRequested ? 'Physical testing, shipping and warranty quote' : 'Standard marketplace'}</p>
                     {(item.knownIssues || item.physicalDamage || item.previousRepairs) && (
                       <p className="text-xs text-amber-800 bg-amber-50 rounded p-2">
                         Issues: {item.knownIssues || 'None'} · Damage: {item.physicalDamage || 'None'} · Repairs: {item.previousRepairs || 'None'}
@@ -313,12 +309,12 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                     >
                       <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                     </a>
-                    {item.status !== 'CONVERTED' && (
+                    {item.status !== 'CONVERTED' && item.status !== 'REJECTED' && !item.convertedProductId && (
                       <button
                         onClick={() => void convertWtsToListing(item)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[#0D0D12] text-white rounded-lg cursor-pointer"
                       >
-                        <ArrowUpRight className="w-3.5 h-3.5" /> Convert to Listing
+                        <ArrowUpRight className="w-3.5 h-3.5" /> Create Private Draft
                       </button>
                     )}
                   </div>
