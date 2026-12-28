@@ -5,14 +5,18 @@
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-navy-950: #0B1220;
-  --color-navy-900: #131C2E;
-  --color-navy-800: #1E293B;
-  --color-surface-canvas: #F6F7F9;
+  --color-navy-950: #0D0D12;
+  --color-navy-900: #191621;
+  --color-navy-800: #2A2238;
+  --color-surface-canvas: #F7F6FA;
   --color-surface-card: #FFFFFF;
-  --color-emerald-brand: #059669;
-  --color-emerald-ink: #047857;
-  --color-teal-accent: #0D9488;
+  --color-brand-200: #EAD5F2;
+  --color-brand-300: #D9A9E6;
+  --color-brand-400: #C783D9;
+  --color-brand-500: #A943C2;
+  --color-brand-600: #902BAA;
+  --color-brand-700: #771F91;
+  --color-brand-800: #641879;
 }
 
 @layer base {
@@ -45,4 +49,33 @@
   .no-print {
     display: none !important;
   }
+}
+
+/* Brand motion: content stays visible even without IntersectionObserver or JavaScript. */
+@keyframes theos-section-enter {
+  from { opacity: .72; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.motion-section-entered {
+  animation: theos-section-enter 640ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes theos-hero-enter {
+  from { opacity: .8; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.theos-hero {
+  background: radial-gradient(ellipse at 85% 18%, #3B1746 0%, transparent 58%), #0D0D12;
+}
+.theos-hero-content {
+  animation: theos-hero-enter 600ms cubic-bezier(.2,.75,.25,1) both;
+}
+.theos-hero-content h1 { max-width: 24ch; }
+.theos-brand-wordmark { letter-spacing: -.045em; }
+.theos-brand-wordmark > span { color: #FFFFFF; }
+.theos-brand-wordmark > span > span { color: #C783D9; }
+@media (prefers-reduced-motion: reduce) {
+  .motion-section-entered, .theos-hero-content { animation: none !important; }
+}
+@media print {
+  .motion-section-entered, .theos-hero-content { animation: none !important; }
 }
