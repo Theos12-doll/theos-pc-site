@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, X, MessageCircle } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/defaults';
 import { useSite } from '../context/SiteContext';
@@ -40,6 +40,33 @@ const TOP_NAV = [
 export function Layout({ route, onNavigate, children }: LayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { settings } = useSite();
+  const contentRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || route === '/admin' || typeof IntersectionObserver === 'undefined') return;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionPreference.matches) return;
+    const observed = new WeakSet<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        if (!motionPreference.matches) entry.target.classList.add('motion-section-entered');
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: '0px 0px -4% 0px', threshold: 0.01 });
+    const observeSections = () => {
+      content.querySelectorAll('[data-scroll-reveal]').forEach((section) => {
+        if (observed.has(section)) return;
+        observed.add(section);
+        observer.observe(section);
+      });
+    };
+    observeSections();
+    const mutations = new MutationObserver(observeSections);
+    mutations.observe(content, { childList: true, subtree: true });
+    return () => { observer.disconnect(); mutations.disconnect(); };
+  }, [route]);
 
   const navigate = (path: string) => {
     setMenuOpen(false);
@@ -54,16 +81,18 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
   const isAdminRoute = route === '/admin';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col bg-[#F7F6FA] text-[#18151F]">
       {/* Strict 3-zone top bar */}
-      <header className="sticky top-0 z-40 bg-[#0B1220] text-white border-b border-slate-800/80 no-print">
+      <header className="sticky top-0 z-40 bg-[#0D0D12] text-white border-b border-slate-800/80 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
             onClick={() => navigate('/')}
-            className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-4"
+            aria-label="THEOS PC home"
+            className="theos-brand-wordmark inline-flex items-center gap-2 font-display text-lg font-bold text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-4"
           >
-            THEOS PC
+            <img src="/brand/theos-pc-mark.webp" alt="" width={36} height={36} className="w-9 h-9 rounded-md object-contain" />
+            <span>THEOS <span>PC</span></span>
           </button>
 
           {/* Zone 2: 5 concise single-line text nav links */}
@@ -79,7 +108,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
                   onClick={() => navigate(item.path)}
                   className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                     active
-                      ? 'text-white border-emerald-500'
+                      ? 'text-white border-brand-500'
                       : 'text-slate-300 border-transparent hover:text-white hover:border-slate-500'
                   }`}
                 >
@@ -93,7 +122,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => navigate('/admin')}
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isAdminRoute ? 'Dashboard' : 'Admin Portal'}
             </button>
@@ -101,6 +130,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
               onClick={() => setMenuOpen((prev) => !prev)}
               className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
             >
               {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -109,7 +139,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
 
         {/* Mobile navigation drawer */}
         {menuOpen && (
-          <div className="md:hidden bg-[#0F172A] border-t border-slate-800 px-4 py-4 space-y-1">
+          <div className="md:hidden bg-[#18151F] border-t border-slate-800 px-4 py-4 space-y-1">
             {[
               { label: 'Home', path: '/' },
               { label: 'Buy Hardware', path: '/buy' },
@@ -127,7 +157,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
                 onClick={() => navigate(link.path)}
                 className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   route === link.path
-                    ? 'bg-emerald-600/20 text-emerald-300'
+                    ? 'bg-brand-600/20 text-brand-300'
                     : 'text-slate-200 hover:bg-slate-800'
                 }`}
               >
@@ -139,11 +169,11 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">{children}</main>
+      <main ref={contentRef} className="flex-1">{children}</main>
 
       {/* Footer */}
       {!isAdminRoute && (
-        <footer className="bg-[#0B1220] text-slate-300 border-t border-slate-800 mt-16 no-print">
+        <footer className="bg-[#0D0D12] text-slate-300 border-t border-slate-800 mt-16 no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
               <div>
@@ -189,7 +219,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
                     </a>
                   </li>
                   <li>{settings.location}</li>
-                  <li><button onClick={() => navigate('/contact')} className="text-emerald-400 hover:text-emerald-300 cursor-pointer">Contact & Enquiry Hub</button></li>
+                  <li><button onClick={() => navigate('/contact')} className="text-brand-400 hover:text-brand-300 cursor-pointer">Contact & Enquiry Hub</button></li>
                 </ul>
               </div>
             </div>

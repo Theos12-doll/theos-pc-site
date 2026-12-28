@@ -68,9 +68,9 @@ export function HardwareVisual({
 
   return (
     <div
-      className={`relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#162135] to-[#1E293B] text-slate-300 flex flex-col items-center justify-center p-6 text-center ${className}`}
+      className={`relative overflow-hidden bg-gradient-to-br from-[#18151F] via-[#251B37] to-[#2A2238] text-slate-300 flex flex-col items-center justify-center p-6 text-center ${className}`}
     >
-      <Icon className="w-10 h-10 text-emerald-400/80 mb-3 stroke-[1.5]" />
+      <Icon className="w-10 h-10 text-brand-400/80 mb-3 stroke-[1.5]" />
       <p className="text-xs font-medium tracking-wide text-slate-200 max-w-[200px] truncate">{category}</p>
       {productCode ? (
         <p className="text-[11px] font-mono text-slate-400 mt-1 tabular-nums">{productCode}</p>
