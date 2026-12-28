@@ -30,7 +30,7 @@ export function PolicyPage({ slug, onNavigate }: PolicyPageProps) {
                 onClick={() => onNavigate(`/${link.slug}`)}
                 className={`text-left px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   doc.slug === link.slug
-                    ? 'bg-[#0B1220] text-white'
+                    ? 'bg-[#0D0D12] text-white'
                     : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
                 }`}
               >

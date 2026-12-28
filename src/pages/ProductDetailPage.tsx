@@ -100,7 +100,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
         <p className="text-sm text-slate-600 mt-2">This product may have been removed or is unavailable.</p>
         <button
           onClick={() => onNavigate('/buy')}
-          className="mt-6 px-5 py-2.5 bg-[#0B1220] text-white text-sm font-medium rounded-lg cursor-pointer"
+          className="mt-6 px-5 py-2.5 bg-[#0D0D12] text-white text-sm font-medium rounded-lg cursor-pointer"
         >
           Back to Marketplace
         </button>
@@ -141,7 +141,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     key={img + idx}
                     onClick={() => setSelectedImage(idx)}
                     className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${
-                      idx === selectedImage ? 'border-emerald-600' : 'border-slate-200'
+                      idx === selectedImage ? 'border-brand-600' : 'border-slate-200'
                     }`}
                   >
                     <img src={img} alt={`${product.name} view ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
@@ -194,7 +194,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
             {product.tspcStatus !== 'Not Inspected' && (
               <div className="pt-5 border-t border-slate-100 flex items-center justify-between gap-4">
                 <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-5 h-5 text-brand-700 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold text-slate-900">TSPC Inspection Status: {product.tspcStatus}</p>
                     {product.tspcCertId && (
@@ -205,7 +205,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                 {product.tspcCertId && (
                   <button
                     onClick={() => onNavigate(`/tspc?id=${encodeURIComponent(product.tspcCertId || '')}`)}
-                    className="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap cursor-pointer"
+                    className="text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap cursor-pointer"
                   >
                     Verify Record
                   </button>
@@ -255,7 +255,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     href={buildWhatsAppUrl(settings.whatsappPrimary, waMessage)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" />
                     Send Follow-Up on WhatsApp
@@ -273,7 +273,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Your name *"
                     maxLength={100}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
@@ -282,7 +282,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                       onChange={(e) => setWhatsapp(e.target.value)}
                       placeholder="WhatsApp number *"
                       maxLength={20}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                     />
                     <input
                       required
@@ -290,7 +290,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                       onChange={(e) => setLocation(e.target.value)}
                       placeholder="City / Area *"
                       maxLength={100}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                     />
                   </div>
                   <input
@@ -299,7 +299,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email (optional)"
                     maxLength={120}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                   <textarea
                     required
@@ -307,12 +307,12 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     maxLength={1500}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-2.5 px-4 bg-[#0B1220] hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-4 bg-[#0D0D12] hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     {submitting ? 'Saving Enquiry...' : 'Submit Enquiry'}
                   </button>
@@ -322,7 +322,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-medium rounded-lg transition-colors"
                   >
-                    <MessageCircle className="w-4 h-4 text-emerald-700" />
+                    <MessageCircle className="w-4 h-4 text-brand-700" />
                     Direct WhatsApp Message
                   </a>
                 </form>

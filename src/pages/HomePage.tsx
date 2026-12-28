@@ -42,10 +42,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
   return (
     <div>
       {/* Hero Band */}
-      <section className="bg-[#0B1220] text-white border-b border-slate-800">
+      <section className="theos-hero text-white border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-          <div className="max-w-3xl">
-            <p className="text-xs font-medium text-emerald-400 tracking-wide mb-4">
+          <div className="max-w-3xl theos-hero-content">
+            <p className="text-xs font-medium text-brand-400 tracking-wide mb-4">
               Chennai, Tamil Nadu · Founded 3 August 2025 · MSME Registered
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white leading-[1.12]">
@@ -59,32 +59,32 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="mt-8 flex flex-wrap gap-3">
               <button
                 onClick={() => onNavigate('/buy')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 Buy Hardware
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onNavigate('/sell')}
-                className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-[#131C2E] hover:bg-slate-800 border border-slate-700 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-[#191621] hover:bg-slate-800 border border-slate-700 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 Sell Your Hardware
               </button>
               <button
                 onClick={() => onNavigate('/services/pc')}
-                className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-[#131C2E] hover:bg-slate-800 border border-slate-700 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center px-5 py-3 rounded-lg bg-[#191621] hover:bg-slate-800 border border-slate-700 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 Book a Service
               </button>
               <button
                 onClick={() => onNavigate('/wtb')}
-                className="inline-flex items-center justify-center px-4 py-3 rounded-lg text-slate-200 hover:text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap underline underline-offset-4 decoration-slate-600 hover:decoration-emerald-400"
+                className="inline-flex items-center justify-center px-4 py-3 rounded-lg text-slate-200 hover:text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap underline underline-offset-4 decoration-slate-600 hover:decoration-brand-400"
               >
                 Request a Product
               </button>
               <button
                 onClick={() => onNavigate('/tspc')}
-                className="inline-flex items-center justify-center px-4 py-3 rounded-lg text-slate-200 hover:text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap underline underline-offset-4 decoration-slate-600 hover:decoration-emerald-400"
+                className="inline-flex items-center justify-center px-4 py-3 rounded-lg text-slate-200 hover:text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap underline underline-offset-4 decoration-slate-600 hover:decoration-brand-400"
               >
                 Get a Certification
               </button>
@@ -114,7 +114,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       </section>
 
       {/* Recent Listings */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section data-scroll-reveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Recent Hardware Listings</h2>
@@ -124,7 +124,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
           <button
             onClick={() => onNavigate('/buy')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap shrink-0 cursor-pointer"
           >
             Browse marketplace
             <ArrowRight className="w-4 h-4" />
@@ -154,7 +154,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button
                 onClick={() => onNavigate('/wtb')}
-                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg cursor-pointer"
               >
                 Submit a Want to Buy Request
               </button>
@@ -164,7 +164,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-medium rounded-lg inline-flex items-center gap-2"
               >
-                <MessageCircle className="w-4 h-4 text-emerald-700" />
+                <MessageCircle className="w-4 h-4 text-brand-700" />
                 Ask on WhatsApp
               </a>
             </div>
@@ -187,7 +187,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <p className="text-xs text-slate-500">
                     {item.brand} · {item.condition} · {item.status}
                   </p>
-                  <h3 className="text-base font-semibold text-slate-900 mt-1.5 group-hover:text-emerald-700 transition-colors line-clamp-2">
+                  <h3 className="text-base font-semibold text-slate-900 mt-1.5 group-hover:text-brand-700 transition-colors line-clamp-2">
                     {item.name}
                   </h3>
                   <div className="mt-auto pt-4 flex items-baseline justify-between gap-3 border-t border-slate-100">
@@ -205,51 +205,51 @@ export function HomePage({ onNavigate }: HomePageProps) {
       </section>
 
       {/* Core Pillars: Services, Dealer Network, TSPC */}
-      <section className="bg-white border-y border-slate-200">
+      <section data-scroll-reveal className="bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
             <div className="flex flex-col">
-              <Wrench className="w-6 h-6 text-emerald-700 mb-3" />
+              <Wrench className="w-6 h-6 text-brand-700 mb-3" />
               <h3 className="text-lg font-semibold text-slate-900">PC &amp; Console Servicing</h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Full PC cleaning from ₹750 off-site, ₹499 diagnostic inspections, GPU thermal servicing, BIOS recovery, and PS4/PS5/Xbox repairs. Operated primarily on weekends.
               </p>
               <div className="mt-4 flex gap-4 text-sm font-medium">
-                <button onClick={() => onNavigate('/services/pc')} className="text-emerald-700 hover:underline cursor-pointer">
+                <button onClick={() => onNavigate('/services/pc')} className="text-brand-700 hover:underline cursor-pointer">
                   PC Rates
                 </button>
-                <button onClick={() => onNavigate('/services/console')} className="text-emerald-700 hover:underline cursor-pointer">
+                <button onClick={() => onNavigate('/services/console')} className="text-brand-700 hover:underline cursor-pointer">
                   Console Rates
                 </button>
               </div>
             </div>
 
             <div className="flex flex-col">
-              <ShieldCheck className="w-6 h-6 text-emerald-700 mb-3" />
+              <ShieldCheck className="w-6 h-6 text-brand-700 mb-3" />
               <h3 className="text-lg font-semibold text-slate-900">TSPC Inspection Records</h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Independent condition-verification records documenting physical checks, port tests, temperatures, and known faults at inspection date. Verify any Certificate ID publicly online.
               </p>
               <div className="mt-4 text-sm font-medium">
-                <button onClick={() => onNavigate('/tspc')} className="text-emerald-700 hover:underline cursor-pointer">
+                <button onClick={() => onNavigate('/tspc')} className="text-brand-700 hover:underline cursor-pointer">
                   Verify a Certificate
                 </button>
               </div>
             </div>
 
             <div className="flex flex-col">
-              <Users className="w-6 h-6 text-emerald-700 mb-3" />
+              <Users className="w-6 h-6 text-brand-700 mb-3" />
               <h3 className="text-lg font-semibold text-slate-900">Dealer Network &amp; Community</h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 We source components honestly through our dealer network across India without misrepresenting external stock as owned inventory. Join our {settings.whatsappCommunityCount} WhatsApp community.
               </p>
               <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
                 {waCommunity && (
-                  <a href={waCommunity} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+                  <a href={waCommunity} target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline">
                     WhatsApp Community
                   </a>
                 )}
-                <button onClick={() => onNavigate('/about')} className="text-emerald-700 hover:underline cursor-pointer">
+                <button onClick={() => onNavigate('/about')} className="text-brand-700 hover:underline cursor-pointer">
                   Our Story
                 </button>
               </div>
@@ -260,10 +260,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
       {/* Community Updates if present */}
       {events.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
+        <section data-scroll-reveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16">
           <div className="flex items-end justify-between mb-6">
             <h2 className="font-display text-2xl font-bold text-slate-900">Community &amp; Tournaments</h2>
-            <button onClick={() => onNavigate('/about')} className="text-sm font-medium text-emerald-700 hover:underline cursor-pointer">
+            <button onClick={() => onNavigate('/about')} className="text-sm font-medium text-brand-700 hover:underline cursor-pointer">
               View all updates
             </button>
           </div>

@@ -11,8 +11,8 @@ export function AboutPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Founder Story */}
-      <section className="space-y-4">
-        <p className="text-xs font-medium text-emerald-700">About {BUSINESS_INFO.legalName}</p>
+      <section data-scroll-reveal className="space-y-4">
+        <p className="text-xs font-medium text-brand-700">About {BUSINESS_INFO.legalName}</p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
           Built one honest transaction at a time.
         </h1>
@@ -25,7 +25,7 @@ export function AboutPage() {
       </section>
 
       {/* Personal Founder Message */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+      <section data-scroll-reveal className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
         <p className="text-xs font-semibold text-slate-500 mb-3">A Note from {BUSINESS_INFO.founder}</p>
         <blockquote className="text-lg sm:text-xl text-slate-900 leading-relaxed font-medium">
           “Computers have been a part of my life since I was young. I always wanted to build something of my own that could help people access technology without paying unreasonable prices. THEOS PC is my attempt to turn that passion into something meaningful. We’re growing, learning and building this one transaction at a time.”
@@ -33,7 +33,7 @@ export function AboutPage() {
       </section>
 
       {/* People Behind THEOS PC */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <section data-scroll-reveal className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white border border-slate-200 rounded-xl p-6">
           <p className="text-xs text-slate-500">Founder</p>
           <h2 className="text-xl font-bold text-slate-900 mt-1">{BUSINESS_INFO.founder}</h2>
@@ -52,12 +52,12 @@ export function AboutPage() {
       </section>
 
       {/* Independence Disclosure */}
-      <section className="bg-slate-100 border border-slate-200 rounded-xl p-5 text-sm text-slate-700 leading-relaxed">
+      <section data-scroll-reveal className="bg-slate-100 border border-slate-200 rounded-xl p-5 text-sm text-slate-700 leading-relaxed">
         <strong>Independence Notice:</strong> Sujith Kumar works separately at Team Everest, an NGO. THEOS PC Enterprises is entirely independent and is not affiliated with, endorsed by, or operated by Team Everest. THEOS PC holds MSME/Udyam registration and is not currently GST registered.
       </section>
 
       {/* Community, Reddit & Tournaments */}
-      <section className="space-y-6">
+      <section data-scroll-reveal className="space-y-6">
         <div>
           <h2 className="font-display text-2xl font-bold text-slate-900">Community &amp; Dealer Network</h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -67,26 +67,26 @@ export function AboutPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
-            <Users className="w-5 h-5 text-emerald-700 mb-2" />
+            <Users className="w-5 h-5 text-brand-700 mb-2" />
             <h3 className="font-semibold text-slate-900">WhatsApp Community</h3>
             <p className="text-sm text-slate-600 mt-1 flex-1">
               Hardware alerts, peer discussions, and verified deal inquiries ({settings.whatsappCommunityCount}).
             </p>
             {waCommunity && (
-              <a href={waCommunity} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline">
+              <a href={waCommunity} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
                 Join Community <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
-            <MessageCircle className="w-5 h-5 text-emerald-700 mb-2" />
+            <MessageCircle className="w-5 h-5 text-brand-700 mb-2" />
             <h3 className="font-semibold text-slate-900">Reddit Discussions</h3>
             <p className="text-sm text-slate-600 mt-1 flex-1">
               PC build advice, hardware troubleshooting threads, and community feedback.
             </p>
             {reddit && (
-              <a href={reddit} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline">
+              <a href={reddit} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
                 Open Reddit Link <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
@@ -104,7 +104,7 @@ export function AboutPage() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
             >
               Connect on WhatsApp
             </a>
@@ -132,7 +132,7 @@ export function AboutPage() {
                     <h4 className="text-base font-semibold text-slate-900 mt-1">{ev.title}</h4>
                     <p className="text-sm text-slate-600 mt-2">{ev.summary}</p>
                     {safeLink && (
-                      <a href={safeLink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
+                      <a href={safeLink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
                         View details <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     )}

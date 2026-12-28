@@ -147,8 +147,8 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
       </div>
 
       {/* Weekend Availability Banner */}
-      <div className="bg-[#0B1220] text-slate-200 rounded-xl px-5 py-4 flex items-start gap-3">
-        <Calendar className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+      <div className="bg-[#0D0D12] text-slate-200 rounded-xl px-5 py-4 flex items-start gap-3">
+        <Calendar className="w-5 h-5 text-brand-400 shrink-0 mt-0.5" />
         <div className="text-sm space-y-1">
           <p className="font-semibold text-white">Weekend-Primary Service Schedule</p>
           <p className="text-slate-300">{settings.weekendServiceNote}</p>
@@ -161,7 +161,7 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
       {/* Service Catalogue */}
       <div className="space-y-8">
         {sections.map(([sectionName, items]) => (
-          <div key={sectionName}>
+          <div key={sectionName} data-scroll-reveal>
             <h2 className="text-lg font-semibold text-slate-900 mb-4">{sectionName}</h2>
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-200">
               {items.map((item) => (
@@ -185,9 +185,9 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
                     <button
                       onClick={() => {
                         setServiceType(item.name);
-                        document.getElementById('service-booking-form')?.scrollIntoView({ behavior: 'smooth' });
+                        document.getElementById('service-booking-form')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
                       }}
-                      className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
                     >
                       Select for booking
                     </button>
@@ -200,7 +200,7 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
       </div>
 
       {/* Service Booking Form */}
-      <section id="service-booking-form" className="pt-4">
+      <section id="service-booking-form" className="pt-4 scroll-mt-20">
         <div className="max-w-3xl">
           <h2 className="font-display text-2xl font-bold text-slate-900">Book a Service</h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -224,7 +224,7 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold"
                 >
                   <MessageCircle className="w-4 h-4" />
                   Confirm Slot on WhatsApp
@@ -244,22 +244,22 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block text-sm">
                   <span className="font-medium text-slate-800">Customer Name *</span>
-                  <input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} maxLength={100} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} maxLength={100} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
                 </label>
                 <label className="block text-sm">
                   <span className="font-medium text-slate-800">Phone / WhatsApp *</span>
-                  <input required value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <input required value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
                 </label>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block text-sm">
                   <span className="font-medium text-slate-800">Email (optional)</span>
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
                 </label>
                 <label className="block text-sm">
                   <span className="font-medium text-slate-800">Preferred Service Type *</span>
-                  <input required value={serviceType} onChange={(e) => setServiceType(e.target.value)} list="service-options" maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <input required value={serviceType} onChange={(e) => setServiceType(e.target.value)} list="service-options" maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
                   <datalist id="service-options">
                     {services.map((s) => <option key={s.id} value={s.name} />)}
                   </datalist>
@@ -344,7 +344,7 @@ export function ServicesPage({ group, onNavigate }: ServicesPageProps) {
               <button
                 type="submit"
                 disabled={submitting || uploading}
-                className="w-full py-3 px-5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                className="w-full py-3 px-5 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
               >
                 {submitting ? 'Saving Booking...' : 'Submit Service Booking'}
               </button>

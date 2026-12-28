@@ -141,7 +141,7 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
               href={buildWhatsAppUrl(settings.whatsappPrimary, waText)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold"
             >
               <MessageCircle className="w-4 h-4" />
               Follow Up on WhatsApp
@@ -177,22 +177,22 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Seller Name *</span>
-            <input required value={sellerName} onChange={(e) => setSellerName(e.target.value)} maxLength={100} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input required value={sellerName} onChange={(e) => setSellerName(e.target.value)} maxLength={100} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">WhatsApp Number *</span>
-            <input required value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} maxLength={20} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input required value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} maxLength={20} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Email (optional)</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Category *</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-600">
               {HARDWARE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
@@ -201,26 +201,26 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Brand *</span>
-            <input required value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={60} placeholder="e.g. Sapphire, AMD, Sony" className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input required value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={60} placeholder="e.g. Sapphire, AMD, Sony" className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Exact Model *</span>
-            <input required value={exactModel} onChange={(e) => setExactModel(e.target.value)} maxLength={140} placeholder="e.g. RX 6700 XT Pulse 12GB" className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input required value={exactModel} onChange={(e) => setExactModel(e.target.value)} maxLength={140} placeholder="e.g. RX 6700 XT Pulse 12GB" className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Quantity *</span>
-            <input type="number" min="1" max="1000" required value={quantity} onChange={(e) => setQuantity(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input type="number" min="1" max="1000" required value={quantity} onChange={(e) => setQuantity(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Expected Price (₹) *</span>
-            <input type="number" min="0" required value={expectedPrice} onChange={(e) => setExpectedPrice(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input type="number" min="0" required value={expectedPrice} onChange={(e) => setExpectedPrice(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Condition *</span>
-            <select value={condition} onChange={(e) => setCondition(e.target.value as ProductCondition)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <select value={condition} onChange={(e) => setCondition(e.target.value as ProductCondition)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-600">
               <option value="New">New</option>
               <option value="Used">Used</option>
               <option value="Refurbished">Refurbished</option>
@@ -232,44 +232,44 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Purchase Date (if known)</span>
-            <input type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Remaining Manufacturer Warranty</span>
-            <input value={remainingWarranty} onChange={(e) => setRemainingWarranty(e.target.value)} placeholder="e.g. 14 months / None" maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input value={remainingWarranty} onChange={(e) => setRemainingWarranty(e.target.value)} placeholder="e.g. 14 months / None" maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
           <label className="inline-flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
-            <input type="checkbox" checked={hasInvoice} onChange={(e) => setHasInvoice(e.target.checked)} className="w-4 h-4 accent-emerald-600" />
+            <input type="checkbox" checked={hasInvoice} onChange={(e) => setHasInvoice(e.target.checked)} className="w-4 h-4 accent-brand-600" />
             Original invoice / bill available
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Serial Number (Private — Admin Only)</span>
-            <input value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} maxLength={120} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Known Issues</span>
-            <textarea rows={2} value={knownIssues} onChange={(e) => setKnownIssues(e.target.value)} maxLength={1200} placeholder="None, or describe honestly" className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <textarea rows={2} value={knownIssues} onChange={(e) => setKnownIssues(e.target.value)} maxLength={1200} placeholder="None, or describe honestly" className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Previous Repairs</span>
-            <textarea rows={2} value={previousRepairs} onChange={(e) => setPreviousRepairs(e.target.value)} maxLength={1000} placeholder="Repaste, fan swap, none..." className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <textarea rows={2} value={previousRepairs} onChange={(e) => setPreviousRepairs(e.target.value)} maxLength={1000} placeholder="Repaste, fan swap, none..." className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Physical Damage</span>
-            <input value={physicalDamage} onChange={(e) => setPhysicalDamage(e.target.value)} maxLength={1000} placeholder="Scratches, bent fins, none..." className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input value={physicalDamage} onChange={(e) => setPhysicalDamage(e.target.value)} maxLength={1000} placeholder="Scratches, bent fins, none..." className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Missing Components</span>
-            <input value={missingComponents} onChange={(e) => setMissingComponents(e.target.value)} maxLength={600} placeholder="Original box, adapter, cables..." className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input value={missingComponents} onChange={(e) => setMissingComponents(e.target.value)} maxLength={600} placeholder="Original box, adapter, cables..." className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
@@ -309,26 +309,26 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">City / Location *</span>
-            <input required value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input required value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
           <label className="block text-sm">
             <span className="font-medium text-slate-800">PIN Code *</span>
-            <input required value={pinCode} onChange={(e) => setPinCode(e.target.value)} maxLength={12} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input required value={pinCode} onChange={(e) => setPinCode(e.target.value)} maxLength={12} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand-600" />
           </label>
         </div>
 
         <label className="block text-sm">
           <span className="font-medium text-slate-800">Additional Notes</span>
-          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
         </label>
 
         <div className="pt-3 border-t border-slate-200 space-y-3">
           <label className="flex items-start gap-2.5 text-sm text-slate-800 cursor-pointer">
-            <input type="checkbox" required checked={ownerConfirmed} onChange={(e) => setOwnerConfirmed(e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600 shrink-0" />
+            <input type="checkbox" required checked={ownerConfirmed} onChange={(e) => setOwnerConfirmed(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand-600 shrink-0" />
             <span>I confirm that I am the rightful owner or authorised to sell this product.</span>
           </label>
           <label className="flex items-start gap-2.5 text-sm text-slate-800 cursor-pointer">
-            <input type="checkbox" required checked={inspectionAgreed} onChange={(e) => setInspectionAgreed(e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600 shrink-0" />
+            <input type="checkbox" required checked={inspectionAgreed} onChange={(e) => setInspectionAgreed(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand-600 shrink-0" />
             <span>I agree that THEOS PC may inspect and verify the product before any certification or sale representation.</span>
           </label>
         </div>
@@ -336,7 +336,7 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         <button
           type="submit"
           disabled={submitting || uploading}
-          className="w-full py-3 px-5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+          className="w-full py-3 px-5 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
         >
           {submitting ? 'Submitting...' : 'Submit Want to Sell Enquiry'}
         </button>

@@ -53,7 +53,7 @@ export function TspcPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       <div>
-        <p className="text-xs font-medium text-emerald-700 mb-2">Independent Hardware Inspection</p>
+        <p className="text-xs font-medium text-brand-700 mb-2">Independent Hardware Inspection</p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">TSPC Certification &amp; Verification</h1>
         <p className="text-sm sm:text-base text-slate-600 mt-3 max-w-3xl leading-relaxed">
           TSPC is THEOS PC’s internal product inspection and condition-verification initiative. It is <strong>not</strong> a government certification or a manufacturer-authorised certification, and it records observations made strictly at the stated inspection date — not an unlimited guarantee of future performance.
@@ -61,9 +61,9 @@ export function TspcPage() {
       </div>
 
       {/* Public Certificate Verification Lookup */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+      <section data-scroll-reveal className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
         <div className="flex items-start gap-3 mb-4">
-          <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+          <ShieldCheck className="w-6 h-6 text-brand-700 shrink-0 mt-0.5" />
           <div>
             <h2 className="text-xl font-semibold text-slate-900">Verify a Certificate ID</h2>
             <p className="text-sm text-slate-600 mt-1">
@@ -80,13 +80,13 @@ export function TspcPage() {
               value={certQuery}
               onChange={(e) => setCertQuery(e.target.value)}
               placeholder="e.g. TSPC-250803-ABC12"
-              className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-slate-300 rounded-lg uppercase focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-slate-300 rounded-lg uppercase focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
           <button
             type="submit"
             disabled={searching}
-            className="px-6 py-2.5 bg-[#0B1220] hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg cursor-pointer whitespace-nowrap"
+            className="px-6 py-2.5 bg-[#0D0D12] hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg cursor-pointer whitespace-nowrap"
           >
             {searching ? 'Checking...' : 'Verify Record'}
           </button>
@@ -148,7 +148,7 @@ export function TspcPage() {
       </section>
 
       {/* Expandable Inspection Framework */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section data-scroll-reveal className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <button
           onClick={() => setOpenChecklist((o) => !o)}
           className="w-full px-6 py-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-50"
@@ -177,7 +177,7 @@ export function TspcPage() {
       </section>
 
       {/* Request an Inspection */}
-      <div className="bg-[#0B1220] text-white rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#0D0D12] text-white rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold">Need a Hardware Inspection?</h2>
           <p className="text-sm text-slate-300 mt-1">
@@ -191,7 +191,7 @@ export function TspcPage() {
           )}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold whitespace-nowrap shrink-0"
         >
           <MessageCircle className="w-4 h-4" />
           Request via WhatsApp

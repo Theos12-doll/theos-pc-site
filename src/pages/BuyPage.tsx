@@ -78,7 +78,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
         </div>
         <button
           onClick={() => onNavigate('/wtb')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0B1220] hover:bg-slate-800 text-white text-sm font-medium cursor-pointer self-start md:self-auto whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0D0D12] hover:bg-slate-800 text-white text-sm font-medium cursor-pointer self-start md:self-auto whitespace-nowrap"
         >
           Request a Product (WTB)
           <ArrowRight className="w-4 h-4" />
@@ -100,7 +100,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Search RTX, Ryzen, PS5, RAM..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -108,7 +108,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             aria-label="Filter by category"
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="ALL">All Categories</option>
             {HARDWARE_CATEGORIES.map((cat) => (
@@ -120,7 +120,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
             value={condition}
             onChange={(e) => setCondition(e.target.value)}
             aria-label="Filter by condition"
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="ALL">Any Condition</option>
             <option value="New">New</option>
@@ -134,7 +134,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
             value={locationFilter}
             onChange={(e) => setLocationFilter(e.target.value)}
             placeholder="Location (e.g. Chennai)"
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
 
           <input
@@ -143,7 +143,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="Max price (₹)"
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
         </div>
 
@@ -174,7 +174,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
                 setMaxPrice('');
                 setSortBy('latest');
               }}
-              className="text-emerald-700 font-medium hover:underline cursor-pointer"
+              className="text-brand-700 font-medium hover:underline cursor-pointer"
             >
               Reset
             </button>
@@ -209,13 +209,13 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
           </p>
           <button
             onClick={() => onNavigate('/wtb')}
-            className="mt-5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+            className="mt-5 px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg cursor-pointer"
           >
             Submit Want to Buy Request
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div data-scroll-reveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((item) => (
             <button
               key={item.id}
@@ -232,7 +232,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
                 <p className="text-xs text-slate-500">
                   {item.category} · {item.condition}
                 </p>
-                <h2 className="text-base font-semibold text-slate-900 mt-1.5 group-hover:text-emerald-700 transition-colors line-clamp-2">
+                <h2 className="text-base font-semibold text-slate-900 mt-1.5 group-hover:text-brand-700 transition-colors line-clamp-2">
                   {item.name}
                 </h2>
                 <p className="text-xs text-slate-500 mt-2">

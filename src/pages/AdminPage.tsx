@@ -143,7 +143,7 @@ export function AdminPage() {
     return (
       <div className="max-w-md mx-auto px-4 py-20">
         <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-5">
-          <Lock className="w-8 h-8 text-emerald-700 mx-auto" />
+          <Lock className="w-8 h-8 text-brand-700 mx-auto" />
           <div>
             <h1 className="font-display text-2xl font-bold text-slate-900">Admin Portal</h1>
             <p className="text-sm text-slate-600 mt-1">
@@ -158,7 +158,7 @@ export function AdminPage() {
                 showToast(getReadableErrorMessage(err), 'error');
               }
             }}
-            className="w-full py-3 px-4 bg-[#0B1220] hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+            className="w-full py-3 px-4 bg-[#0D0D12] hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
           >
             Sign in with Google
           </button>
@@ -190,9 +190,9 @@ export function AdminPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Sidebar */}
-        <aside className="w-full lg:w-64 shrink-0 bg-[#0B1220] text-slate-200 rounded-xl p-4 space-y-1">
+        <aside className="w-full lg:w-64 shrink-0 bg-[#0D0D12] text-slate-200 rounded-xl p-4 space-y-1">
           <div className="px-3 py-2 mb-2 border-b border-slate-800">
-            <p className="text-xs font-semibold text-emerald-400">THEOS PC Operations</p>
+            <p className="text-xs font-semibold text-brand-400">THEOS PC Operations</p>
             <p className="text-xs text-slate-400 truncate mt-0.5">{user.email}</p>
           </div>
           {ADMIN_TABS.map((item) => {
@@ -203,7 +203,7 @@ export function AdminPage() {
                 key={item.id}
                 onClick={() => setTab(item.id)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  active ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  active ? 'bg-brand-600 text-white' : 'text-slate-300 hover:bg-slate-800'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
