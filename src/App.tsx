@@ -14,6 +14,7 @@ import { TspcPage } from './pages/TspcPage';
 import { AboutPage } from './pages/AboutPage';
 import { PolicyPage } from './pages/PolicyPage';
 import { ContactPage } from './pages/ContactPage';
+import { MarketplaceGuidePage } from './pages/MarketplaceGuidePage';
 import { AdminPage } from './pages/AdminPage';
 
 function RouterApp() {
@@ -34,6 +35,7 @@ function RouterApp() {
 
   const renderPage = () => {
     if (route === '/' || route === '') return <HomePage onNavigate={navigate} />;
+    if (route === '/marketplace-guide') return <MarketplaceGuidePage onNavigate={navigate} />;
     if (route === '/buy') return <BuyPage onNavigate={navigate} />;
     if (route.startsWith('/product/')) {
       const id = decodeURIComponent(route.replace('/product/', ''));
