@@ -73,6 +73,9 @@ export interface Product {
   location: string;
   status: ProductStatus;
   lastConfirmedAt: string;
+  viewCount?: number;
+  quantity?: number;
+  conditionGrade?: '' | 'Like new' | 'Good' | 'Fair' | 'For repair / parts';
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -165,6 +168,7 @@ export interface WtsEnquiry {
   notes?: string;
   ownerConfirmed: boolean;
   inspectionAgreed: boolean;
+  assuranceRequested?: boolean;
   status: WtsStatus;
   negotiatedPrice?: number;
   inspectionAssigned?: string;
@@ -395,4 +399,28 @@ export interface AdminUser {
   displayName?: string;
   role: 'owner' | 'admin' | 'technician';
   active: boolean;
+}
+
+export interface MarketplaceDeal {
+  id: string;
+  enquiryRef: string;
+  productName: string;
+  mode: import('../utils/dealQuote').DealMode;
+  salePrice: number;
+  successFeePct: number;
+  successFee: number;
+  assuranceCharge: number;
+  shippingCharge: number;
+  buyerTotal: number;
+  sellerNet: number;
+  warrantyTerms: string;
+  status: import('../utils/dealQuote').DealStatus;
+  tracking: string;
+  deliveredOn: string;
+  packingEvidence: boolean;
+  unboxingEvidence: boolean;
+  inspectionPassed: boolean;
+  resolutionNotes: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
