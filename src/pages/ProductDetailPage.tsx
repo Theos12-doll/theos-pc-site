@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MessageCircle, ShieldCheck, Eye, CalendarDays, Share2 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { useToast } from '../components/Toast';
 import {
   dispatchAdminNotification,
   fetchPublicProductById,
+  recordListingView,
+  isActiveListing,
   submitProductEnquiry,
 } from '../services/db';
 import type { Product } from '../types/models';
-import { buildWhatsAppUrl, formatINR } from '../utils/format';
+import { buildWhatsAppUrl, formatINR, formatIST } from '../utils/format';
 import { HardwareVisual } from '../components/HardwareVisual';
 import { getReadableErrorMessage } from '../firebase/errors';
 
@@ -23,6 +25,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [assuranceRequested, setAssuranceRequested] = useState(false);
 
   const [customerName, setCustomerName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -36,9 +39,17 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setSelectedImage(0);
+    setSubmittedRef(null);
+    setAssuranceRequested(false);
     fetchPublicProductById(productId)
       .then((item) => {
-        if (active) setProduct(item);
+        if (active) {
+          setProduct(item);
+          if (item && isActiveListing(item)) void recordListingView(item.id).then(counted => {
+            if (counted && active) setProduct(current => current?.id === item.id ? { ...current, viewCount: (current.viewCount ?? 0) + 1 } : current);
+          });
+        }
       })
       .catch(() => {
         if (active) setProduct(null);
@@ -53,7 +64,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
 
   const handleEnquirySubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!product) return;
+    if (!product || !isActiveListing(product)) return;
     if (customerName.trim().length < 2 || whatsapp.trim().length < 8 || !location.trim()) {
       showToast('Please enter your name, WhatsApp number, and location.', 'error');
       return;
@@ -68,7 +79,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
         whatsapp,
         email,
         location,
-        message,
+        message: (assuranceRequested ? '[Request: THEOS PC inspection, shipping and warranty quote]\n' : '') + message,
       });
       setSubmittedRef(refId);
       const notify = await dispatchAdminNotification(
@@ -109,6 +120,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
   }
 
   const images = product.images?.filter(Boolean) || [];
+  const activeListing = isActiveListing(product);
   const waMessage = submittedRef
     ? `Hi THEOS PC, I submitted a product enquiry.\nRef: ${submittedRef}\nProduct: ${product.name} (${product.productCode})\nPrice Listed: ${formatINR(product.price)}\nName: ${customerName}\nLocation: ${location}`
     : `Hi THEOS PC, I would like to confirm availability for:\n${product.name} (${product.productCode}) — ${formatINR(product.price)}`;
@@ -164,7 +176,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
               </div>
               <div>
                 <p className="text-xs text-slate-500">Condition</p>
-                <p className="font-medium text-slate-900 mt-0.5">{product.condition}</p>
+                <p className="font-medium text-slate-900 mt-0.5">{product.condition}{product.conditionGrade ? ` — ${product.conditionGrade}` : ''}</p>
               </div>
               <div>
                 <p className="text-xs text-slate-500">Testing Status</p>
@@ -223,6 +235,14 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
             </p>
             <h1 className="font-display text-2xl font-bold text-slate-900 mt-1.5">{product.name}</h1>
 
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 items-center text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1.5" title="Approximate listing detail visits"><Eye className="w-4 h-4" /> {(product.viewCount ?? 0).toLocaleString('en-IN')} views</span>
+              {product.createdAt ? <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-4 h-4" /> Listed {formatIST(product.createdAt).split(',')[0]}</span> : null}
+              <button type="button" onClick={async () => {
+                try { await navigator.clipboard.writeText(window.location.href); showToast('Listing link copied', 'success'); }
+                catch { showToast('Copy the URL from your address bar.', 'info'); }
+              }} className="inline-flex items-center gap-1.5 font-semibold text-brand-700 cursor-pointer"><Share2 className="w-4 h-4" /> Share</button>
+            </div>
             <div className="mt-4 flex items-baseline gap-3">
               <span className="font-mono text-3xl font-semibold text-slate-900 tabular-nums">
                 {formatINR(product.price)}
@@ -231,7 +251,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
             </div>
 
             <p className="mt-3 text-sm font-medium text-slate-800">
-              Status: {product.status} · Location: {product.location}
+              Status: {product.status} · Location: {product.location}{product.quantity !== undefined ? ` · ${product.quantity} listed` : ''}
             </p>
 
             <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
@@ -239,7 +259,7 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
             </div>
 
             <div className="mt-5 pt-5 border-t border-slate-100">
-              {submittedRef ? (
+              {!activeListing ? <p className="text-sm text-slate-600">This listing is no longer accepting purchase enquiries.</p> : submittedRef ? (
                 <div className="space-y-4">
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
@@ -301,6 +321,11 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                     maxLength={120}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
+                  <label className="flex items-start gap-2 text-sm text-slate-700 bg-brand-50 border border-brand-200 rounded-lg p-3">
+                    <input type="checkbox" checked={assuranceRequested} onChange={e => setAssuranceRequested(e.target.checked)} className="mt-1 accent-brand-600" />
+                    <span><strong>Request THEOS PC assurance</strong><br /><span className="text-xs">Ask for physical testing, dispatch and an eligible warranty quote. Extra charges apply only as agreed.</span></span>
+                  </label>
+                  <button type="button" onClick={() => onNavigate('/marketplace-guide')} className="text-xs font-semibold text-brand-700 cursor-pointer">Read buying & selling guide</button>
                   <textarea
                     required
                     rows={3}

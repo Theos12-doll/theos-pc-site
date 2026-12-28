@@ -15,7 +15,6 @@ import { useSite } from '../context/SiteContext';
 import { useToast } from '../components/Toast';
 import {
   fetchAdminCollection,
-  fetchPublicProducts,
   fetchRecentAuditLogs,
   initializeDefaultCatalogData,
 } from '../services/db';
@@ -25,6 +24,7 @@ import type {
   Dealer,
   InventoryRecord,
   Product,
+  MarketplaceDeal,
   ProductEnquiry,
   ServiceRequest,
   TransactionRecord,
@@ -35,6 +35,7 @@ import type {
 } from '../types/models';
 import { AdminOverview } from '../components/admin/AdminOverview';
 import { AdminEnquiries } from '../components/admin/AdminEnquiries';
+import { AdminDeals } from '../components/admin/AdminDeals';
 import { AdminInventory } from '../components/admin/AdminInventory';
 import { AdminServices } from '../components/admin/AdminServices';
 import { AdminOperations } from '../components/admin/AdminOperations';
@@ -46,6 +47,7 @@ const ADMIN_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'enquiries', label: 'Enquiries (WTB/WTS)', icon: Inbox },
   { id: 'inventory', label: 'Listings & Inventory', icon: Package },
+  { id: 'deals', label: 'Marketplace Deals', icon: Briefcase },
   { id: 'services', label: 'Services & Catalogue', icon: Wrench },
   { id: 'operations', label: 'Dealers, Finance & Warranty', icon: Briefcase },
   { id: 'tspc', label: 'TSPC Certificates', icon: ShieldCheck },
@@ -62,6 +64,8 @@ export function AdminPage() {
   const [seeding, setSeeding] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [deals, setDeals] = useState<MarketplaceDeal[]>([]);
+  const [drafts, setDrafts] = useState<Product[]>([]);
   const [wtb, setWtb] = useState<WtbEnquiry[]>([]);
   const [wts, setWts] = useState<WtsEnquiry[]>([]);
   const [productEnquiries, setProductEnquiries] = useState<ProductEnquiry[]>([]);
@@ -78,8 +82,8 @@ export function AdminPage() {
     if (!isAdmin) return;
     setLoadingData(true);
     try {
-      const [p, b, s, pe, sr, inv, dl, tx, wr, cl, ct, al] = await Promise.all([
-        fetchPublicProducts(150),
+      const [p, b, s, pe, sr, inv, dl, tx, wr, cl, ct, al, dr, md] = await Promise.all([
+        fetchAdminCollection<Product>('products', 'updatedAt', 150),
         fetchAdminCollection<WtbEnquiry>('wtbEnquiries'),
         fetchAdminCollection<WtsEnquiry>('wtsEnquiries'),
         fetchAdminCollection<ProductEnquiry>('productEnquiries'),
@@ -91,8 +95,12 @@ export function AdminPage() {
         fetchAdminCollection<WarrantyClaim>('warrantyClaims'),
         fetchAdminCollection<CertificationRecord>('certifications'),
         fetchRecentAuditLogs(),
+        fetchAdminCollection<Product>('listingDrafts'),
+        fetchAdminCollection<MarketplaceDeal>('marketplaceDeals'),
       ]);
       setProducts(p);
+      setDrafts(dr);
+      setDeals(md);
       setWtb(b);
       setWts(s);
       setProductEnquiries(pe);
@@ -247,8 +255,9 @@ export function AdminPage() {
             <AdminEnquiries wtb={wtb} wts={wts} productEnquiries={productEnquiries} onRefresh={loadAll} />
           )}
           {tab === 'inventory' && (
-            <AdminInventory products={products} inventory={inventory} onRefresh={loadAll} />
+            <AdminInventory products={products} drafts={drafts} inventory={inventory} onRefresh={loadAll} />
           )}
+          {tab === 'deals' && <AdminDeals deals={deals} onRefresh={loadAll} />}
           {tab === 'services' && <AdminServices requests={services} onRefresh={loadAll} />}
           {tab === 'operations' && (
             <AdminOperations

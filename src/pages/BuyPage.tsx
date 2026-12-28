@@ -6,6 +6,7 @@ import { fetchPublicProducts } from '../services/db';
 import type { Product } from '../types/models';
 import { formatINR } from '../utils/format';
 import { HardwareVisual } from '../components/HardwareVisual';
+import { Eye, ArrowUpRight } from 'lucide-react';
 
 interface BuyPageProps {
   onNavigate: (path: string) => void;
@@ -22,7 +23,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
   const [condition, setCondition] = useState('ALL');
   const [locationFilter, setLocationFilter] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
-  const [sortBy, setSortBy] = useState<'latest' | 'price-asc' | 'price-desc'>('latest');
+  const [sortBy, setSortBy] = useState<'latest' | 'price-asc' | 'price-desc' | 'popular'>('latest');
 
   useEffect(() => {
     let active = true;
@@ -62,6 +63,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
       return true;
     });
 
+    if (sortBy === 'popular') return [...list].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0));
     if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price);
     if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price);
     return list;
@@ -73,7 +75,7 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
         <div>
           <h1 className="font-display text-3xl font-bold text-slate-900">Buy PC Hardware</h1>
           <p className="text-sm text-slate-600 mt-1">
-            Search verified listings across GPUs, CPUs, motherboards, consoles, and accessories.
+            Browse approved hardware listings. Inspection and warranty status are shown separately on each product.
           </p>
         </div>
         <button
@@ -90,6 +92,10 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
         {settings.availabilityDisclaimer} Prices shown do not include GST (not GST registered).
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-brand-50 border border-brand-200 rounded-xl px-4 py-3 mb-6">
+        <p className="text-sm text-slate-700"><strong>Free to list.</strong> Choose standard marketplace support or request THEOS PC inspection, shipping and warranty options.</p>
+        <button onClick={() => onNavigate('/marketplace-guide')} className="text-sm font-semibold text-brand-700 cursor-pointer">How buying & selling works <ArrowRight className="inline w-4 h-4" /></button>
+      </div>
       {/* Filter Toolbar */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 mb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -157,10 +163,11 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
               <span>Sort:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'latest' | 'price-asc' | 'price-desc')}
+                onChange={(e) => setSortBy(e.target.value as 'latest' | 'price-asc' | 'price-desc' | 'popular')}
                 className="px-2 py-1 border border-slate-300 rounded bg-white text-slate-800 text-xs"
               >
                 <option value="latest">Latest Updated</option>
+                <option value="popular">Most Viewed</option>
                 <option value="price-asc">Price: Low to High</option>
                 <option value="price-desc">Price: High to Low</option>
               </select>
@@ -217,9 +224,10 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
       ) : (
         <div data-scroll-reveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((item) => (
-            <button
+            <a
               key={item.id}
-              onClick={() => onNavigate(`/product/${item.id}`)}
+              href={`/product/${encodeURIComponent(item.id)}`}
+              onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) { e.preventDefault(); onNavigate(`/product/${encodeURIComponent(item.id)}`); } }}
               className="group text-left bg-white border border-slate-200 rounded-xl overflow-hidden transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer flex flex-col"
             >
               <HardwareVisual
@@ -230,13 +238,13 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
               />
               <div className="p-5 flex-1 flex flex-col">
                 <p className="text-xs text-slate-500">
-                  {item.category} · {item.condition}
+                  {item.category} · {item.condition}{item.conditionGrade ? ` — ${item.conditionGrade}` : ''}
                 </p>
                 <h2 className="text-base font-semibold text-slate-900 mt-1.5 group-hover:text-brand-700 transition-colors line-clamp-2">
                   {item.name}
                 </h2>
                 <p className="text-xs text-slate-500 mt-2">
-                  {item.status} · {item.stockOwnership}
+                  {item.status} · {item.stockOwnership}{item.quantity !== undefined ? ` · ${item.quantity} units` : ''}
                   {item.tspcStatus !== 'Not Inspected' ? ` · TSPC: ${item.tspcStatus}` : ''}
                 </p>
                 <div className="mt-auto pt-4 flex items-baseline justify-between gap-3 border-t border-slate-100">
@@ -247,9 +255,13 @@ export function BuyPage({ onNavigate }: BuyPageProps) {
                     )}
                   </span>
                   <span className="text-xs text-slate-500 truncate">{item.location}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-3 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-slate-500"><Eye className="w-3.5 h-3.5" /> {(item.viewCount ?? 0).toLocaleString('en-IN')} views</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">View details <ArrowUpRight className="w-3.5 h-3.5" /></span>
                 </div>
               </div>
-            </button>
+            </a>
           ))}
         </div>
       )}

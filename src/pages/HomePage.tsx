@@ -6,6 +6,7 @@ import { fetchPublicProducts } from '../services/db';
 import type { Product } from '../types/models';
 import { buildWhatsAppUrl, formatINR, sanitizeExternalUrl } from '../utils/format';
 import { HardwareVisual } from '../components/HardwareVisual';
+import { Eye, ArrowUpRight } from 'lucide-react';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -172,9 +173,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {recentProducts.map((item) => (
-              <button
+              <a
                 key={item.id}
-                onClick={() => onNavigate(`/product/${item.id}`)}
+                href={`/product/${encodeURIComponent(item.id)}`}
+                onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) { e.preventDefault(); onNavigate(`/product/${encodeURIComponent(item.id)}`); } }}
                 className="group text-left bg-white border border-slate-200 rounded-xl overflow-hidden transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer flex flex-col"
               >
                 <HardwareVisual
@@ -197,8 +199,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     </span>
                     <span className="text-xs text-slate-500 truncate">{item.location}</span>
                   </div>
+                  <div className="flex items-center justify-between gap-2 mt-3 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-slate-500"><Eye className="w-3.5 h-3.5" /> {(item.viewCount ?? 0).toLocaleString('en-IN')} views</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">View details <ArrowUpRight className="w-3.5 h-3.5" /></span>
+                  </div>
                 </div>
-              </button>
+              </a>
             ))}
           </div>
         )}

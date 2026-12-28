@@ -40,6 +40,7 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
   const [notes, setNotes] = useState('');
   const [ownerConfirmed, setOwnerConfirmed] = useState(false);
   const [inspectionAgreed, setInspectionAgreed] = useState(false);
+  const [assuranceRequested, setAssuranceRequested] = useState(false);
   const [honeypot, setHoneypot] = useState('');
 
   const [uploading, setUploading] = useState(false);
@@ -106,6 +107,7 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         notes,
         ownerConfirmed,
         inspectionAgreed,
+        assuranceRequested,
       });
       setSubmittedRef(refId);
       const notify = await dispatchAdminNotification(
@@ -163,10 +165,14 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
       <div className="mb-6">
         <h1 className="font-display text-3xl font-bold text-slate-900">Sell Your Hardware (WTS)</h1>
         <p className="text-sm text-slate-600 mt-1">
-          Submit complete details and photographs for review. Serial numbers stay strictly private inside admin records.
+          List your hardware for free. Submit photographs and details for review; approved listings appear on Buy Hardware. Your contact details and serial number are not public.'
         </p>
       </div>
 
+      <div className="bg-brand-50 border border-brand-200 rounded-xl px-4 py-3 text-sm text-slate-700 mb-4">
+        <p><strong>₹0 listing fee.</strong> A completed transaction handled by THEOS PC may incur an agreed success fee. Optional inspection, shipping and warranty services are quoted separately before commitment.</p>
+        <button className="text-brand-700 font-semibold mt-2 cursor-pointer" onClick={() => onNavigate('/marketplace-guide')}>Read the marketplace guide</button>
+      </div>
       <div className="bg-slate-100 border border-slate-200 rounded-lg px-4 py-3 text-sm text-slate-700 mb-6">
         Submitting a selling enquiry does not guarantee acceptance or a purchase offer. THEOS PC may inspect, negotiate, reject, or decline any product.
       </div>
@@ -322,6 +328,10 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
           <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600" />
         </label>
 
+        <label className="flex items-start gap-2.5 text-sm text-slate-800 bg-brand-50 border border-brand-200 rounded-lg p-4 cursor-pointer">
+          <input type="checkbox" checked={assuranceRequested} onChange={(e) => setAssuranceRequested(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand-600 shrink-0" />
+          <span><strong>Request physical assurance (optional)</strong><br /><span className="text-xs">Ask THEOS PC about receiving, testing and shipping your product, with eligible warranty terms. Any additional price will be quoted separately.</span></span>
+        </label>
         <div className="pt-3 border-t border-slate-200 space-y-3">
           <label className="flex items-start gap-2.5 text-sm text-slate-800 cursor-pointer">
             <input type="checkbox" required checked={ownerConfirmed} onChange={(e) => setOwnerConfirmed(e.target.checked)} className="w-4 h-4 mt-0.5 accent-brand-600 shrink-0" />
