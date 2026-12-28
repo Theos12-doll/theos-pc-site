@@ -142,7 +142,7 @@ export function AdminServices({ requests, onRefresh }: AdminServicesProps) {
                         href={buildWhatsAppUrl(req.phone, `Hi ${req.customerName}, update on THEOS PC service ${req.refId} (${req.status}):`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-brand-600 text-white rounded-lg"
                       >
                         <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                       </a>
@@ -170,7 +170,7 @@ export function AdminServices({ requests, onRefresh }: AdminServicesProps) {
                           showToast(getReadableErrorMessage(err), 'error');
                         }
                       }}
-                      className="px-3 py-1.5 text-xs font-medium bg-[#0B1220] text-white rounded-lg cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-medium bg-[#0D0D12] text-white rounded-lg cursor-pointer"
                     >
                       Save Update
                     </button>
@@ -207,7 +207,7 @@ export function AdminServices({ requests, onRefresh }: AdminServicesProps) {
             </div>
             <div className="flex gap-2">
               <input required value={catDesc} onChange={(e) => setCatDesc(e.target.value)} placeholder="Short description *" className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-              <button type="submit" className="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg cursor-pointer">Add Item</button>
+              <button type="submit" className="px-4 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg cursor-pointer">Add Item</button>
             </div>
           </form>
 

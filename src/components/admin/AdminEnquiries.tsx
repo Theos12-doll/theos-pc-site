@@ -199,7 +199,7 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                         href={buildWhatsAppUrl(item.whatsapp, `Hi ${item.customerName}, regarding your THEOS PC WTB request ${item.refId} for ${item.productName}:`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-brand-600 text-white rounded-lg"
                       >
                         <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                       </a>
@@ -280,7 +280,7 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                           const safeUrl = sanitizeExternalUrl(u);
                           if (!safeUrl) return null;
                           return (
-                            <a key={safeUrl + i} href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-700 underline">
+                            <a key={safeUrl + i} href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-700 underline">
                               Photo {i + 1}
                             </a>
                           );
@@ -309,14 +309,14 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                       href={buildWhatsAppUrl(item.whatsapp, `Hi ${item.sellerName}, regarding your THEOS PC WTS submission ${item.refId} (${item.brand} ${item.exactModel}):`)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-brand-600 text-white rounded-lg"
                     >
                       <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                     </a>
                     {item.status !== 'CONVERTED' && (
                       <button
                         onClick={() => void convertWtsToListing(item)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[#0B1220] text-white rounded-lg cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[#0D0D12] text-white rounded-lg cursor-pointer"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" /> Convert to Listing
                       </button>
@@ -407,7 +407,7 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                     href={buildWhatsAppUrl(item.whatsapp, `Hi ${item.customerName}, regarding your enquiry ${item.refId} for ${item.productName}:`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-brand-600 text-white rounded-lg"
                   >
                     <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                   </a>

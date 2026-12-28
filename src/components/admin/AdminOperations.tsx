@@ -290,7 +290,7 @@ export function AdminOperations({ dealers, transactions, warranties, claims, onR
             <div className="flex flex-wrap gap-2">
               <input value={tBuyer} onChange={(e) => setTBuyer(e.target.value)} placeholder="Buyer reference" className="flex-1 min-w-[160px] px-3 py-2 text-xs border border-slate-300 rounded-lg" />
               <input value={tSeller} onChange={(e) => setTSeller(e.target.value)} placeholder="Seller / Dealer ref" className="flex-1 min-w-[160px] px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-              <button type="submit" className="px-4 py-2 bg-[#0B1220] text-white text-xs font-semibold rounded-lg cursor-pointer">Save Entry</button>
+              <button type="submit" className="px-4 py-2 bg-[#0D0D12] text-white text-xs font-semibold rounded-lg cursor-pointer">Save Entry</button>
             </div>
           </form>
 
@@ -352,7 +352,7 @@ export function AdminOperations({ dealers, transactions, warranties, claims, onR
                 <option value="CREDIT">CREDIT</option>
               </select>
               <input value={dNotes} onChange={(e) => setDNotes(e.target.value)} placeholder="Reliability notes" className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-              <button type="submit" className="px-4 py-2 bg-[#0B1220] text-white text-xs font-semibold rounded-lg cursor-pointer">Save Dealer</button>
+              <button type="submit" className="px-4 py-2 bg-[#0D0D12] text-white text-xs font-semibold rounded-lg cursor-pointer">Save Dealer</button>
             </div>
           </form>
 
@@ -397,7 +397,7 @@ export function AdminOperations({ dealers, transactions, warranties, claims, onR
               </select>
               <input type="number" step="0.1" value={wFeePct} onChange={(e) => setWFeePct(e.target.value)} placeholder="Ext. Fee %" className="px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono" />
             </div>
-            <button type="submit" className="px-4 py-2 bg-[#0B1220] text-white text-xs font-semibold rounded-lg cursor-pointer">Save Warranty</button>
+            <button type="submit" className="px-4 py-2 bg-[#0D0D12] text-white text-xs font-semibold rounded-lg cursor-pointer">Save Warranty</button>
           </form>
 
           <form onSubmit={addClaim} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
@@ -407,7 +407,7 @@ export function AdminOperations({ dealers, transactions, warranties, claims, onR
               <input required value={cProduct} onChange={(e) => setCProduct(e.target.value)} placeholder="Product Name *" className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
               <input required value={cDesc} onChange={(e) => setCDesc(e.target.value)} placeholder="Claim issue description *" className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
             </div>
-            <button type="submit" className="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg cursor-pointer">Log Claim</button>
+            <button type="submit" className="px-4 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg cursor-pointer">Log Claim</button>
           </form>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

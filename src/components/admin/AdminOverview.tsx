@@ -105,7 +105,7 @@ export function AdminOverview({
           </button>
           <button
             onClick={onRefresh}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-[#0B1220] hover:bg-slate-800 text-white rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-[#0D0D12] hover:bg-slate-800 text-white rounded-lg cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh Data
@@ -118,7 +118,7 @@ export function AdminOverview({
           <button
             key={kpi.label}
             onClick={() => onSelectTab(kpi.tab)}
-            className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-emerald-400 transition-colors cursor-pointer"
+            className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-brand-400 transition-colors cursor-pointer"
           >
             <p className="text-xs text-slate-500">{kpi.label}</p>
             <p className="font-mono text-2xl font-semibold text-slate-900 mt-1.5 tabular-nums">{kpi.value}</p>
@@ -130,7 +130,7 @@ export function AdminOverview({
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-slate-900">Recent WTB Requests</h2>
-            <button onClick={() => onSelectTab('enquiries')} className="text-xs font-medium text-emerald-700 hover:underline cursor-pointer">
+            <button onClick={() => onSelectTab('enquiries')} className="text-xs font-medium text-brand-700 hover:underline cursor-pointer">
               Manage
             </button>
           </div>
@@ -156,7 +156,7 @@ export function AdminOverview({
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-slate-900">Recent Service Queue</h2>
-            <button onClick={() => onSelectTab('services')} className="text-xs font-medium text-emerald-700 hover:underline cursor-pointer">
+            <button onClick={() => onSelectTab('services')} className="text-xs font-medium text-brand-700 hover:underline cursor-pointer">
               Manage
             </button>
           </div>

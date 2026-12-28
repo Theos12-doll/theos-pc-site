@@ -71,7 +71,7 @@ export function AdminTspc({ certs, onRefresh }: AdminTspcProps) {
             setForm({ ...EMPTY_CERT, certificateId: generateRefId('TSPC'), inspectionDate: todayIST() });
             setShowForm((s) => !s);
           }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" /> Issue Certificate
         </button>
@@ -113,7 +113,7 @@ export function AdminTspc({ certs, onRefresh }: AdminTspcProps) {
           </div>
           <input value={form.privateNotes} onChange={(e) => setForm({ ...form, privateNotes: e.target.value })} placeholder="Private internal notes (never published)" className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
           <div className="flex gap-2">
-            <button type="submit" className="px-5 py-2.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg cursor-pointer">Save &amp; Publish Verification</button>
+            <button type="submit" className="px-5 py-2.5 bg-brand-600 text-white text-xs font-semibold rounded-lg cursor-pointer">Save &amp; Publish Verification</button>
             <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 border border-slate-300 text-xs rounded-lg cursor-pointer">Cancel</button>
           </div>
         </form>
@@ -134,7 +134,7 @@ export function AdminTspc({ certs, onRefresh }: AdminTspcProps) {
               </div>
               <button
                 onClick={() => downloadTspcCertificatePdf(c)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#0B1220] hover:bg-slate-800 text-white rounded-lg cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#0D0D12] hover:bg-slate-800 text-white rounded-lg cursor-pointer shrink-0"
               >
                 <FileDown className="w-3.5 h-3.5" /> Download PDF
               </button>

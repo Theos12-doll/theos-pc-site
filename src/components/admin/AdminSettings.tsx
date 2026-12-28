@@ -104,7 +104,7 @@ export function AdminSettings({ auditLogs, onRefresh }: AdminSettingsProps) {
         </div>
 
         <label className="inline-flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
-          <input type="checkbox" checked={siteForm.acceptingBookings} onChange={(e) => setSiteForm({ ...siteForm, acceptingBookings: e.target.checked })} className="accent-emerald-600" />
+          <input type="checkbox" checked={siteForm.acceptingBookings} onChange={(e) => setSiteForm({ ...siteForm, acceptingBookings: e.target.checked })} className="accent-brand-600" />
           Accepting new weekend service bookings
         </label>
 
@@ -118,7 +118,7 @@ export function AdminSettings({ auditLogs, onRefresh }: AdminSettingsProps) {
           <textarea rows={2} value={siteForm.availabilityDisclaimer} onChange={(e) => setSiteForm({ ...siteForm, availabilityDisclaimer: e.target.value })} className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
         </label>
 
-        <button type="submit" disabled={savingSettings} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer">
+        <button type="submit" disabled={savingSettings} className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg cursor-pointer">
           {savingSettings ? 'Saving...' : 'Save Site Settings'}
         </button>
       </form>
@@ -149,7 +149,7 @@ export function AdminSettings({ auditLogs, onRefresh }: AdminSettingsProps) {
         </div>
         <div className="flex gap-2">
           <input required value={evSummary} onChange={(e) => setEvSummary(e.target.value)} placeholder="Short summary *" className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-          <button type="submit" className="px-4 py-2 bg-[#0B1220] text-white text-xs font-semibold rounded-lg cursor-pointer">Publish</button>
+          <button type="submit" className="px-4 py-2 bg-[#0D0D12] text-white text-xs font-semibold rounded-lg cursor-pointer">Publish</button>
         </div>
 
         {events.length > 0 && (

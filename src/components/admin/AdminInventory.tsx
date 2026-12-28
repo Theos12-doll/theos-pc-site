@@ -183,7 +183,7 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
                 setForm({ ...EMPTY_PRODUCT, productCode: generateRefId('PRD'), lastConfirmedAt: todayIST() });
                 setShowForm((s) => !s);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white rounded-lg cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> New Listing
             </button>
@@ -251,11 +251,11 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
             <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={form.negotiable} onChange={(e) => setForm({ ...form, negotiable: e.target.checked })} className="accent-emerald-600" />
+              <input type="checkbox" checked={form.negotiable} onChange={(e) => setForm({ ...form, negotiable: e.target.checked })} className="accent-brand-600" />
               Negotiable
             </label>
             <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={form.warrantyAvailable} onChange={(e) => setForm({ ...form, warrantyAvailable: e.target.checked })} className="accent-emerald-600" />
+              <input type="checkbox" checked={form.warrantyAvailable} onChange={(e) => setForm({ ...form, warrantyAvailable: e.target.checked })} className="accent-brand-600" />
               THEOS PC Warranty
             </label>
             <input value={form.warrantyDuration || ''} onChange={(e) => setForm({ ...form, warrantyDuration: e.target.value })} placeholder="Duration (e.g. 30 days)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
@@ -278,7 +278,7 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
             )}
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg cursor-pointer">
+            <button type="submit" className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg cursor-pointer">
               Save Listing
             </button>
             <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 border border-slate-300 text-sm rounded-lg cursor-pointer">
@@ -396,7 +396,7 @@ export function AdminInventory({ products, inventory, onRefresh }: AdminInventor
             </div>
             <div className="flex gap-2">
               <input value={invNotes} onChange={(e) => setInvNotes(e.target.value)} placeholder="Internal notes..." className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-              <button type="submit" className="px-4 py-2 bg-[#0B1220] text-white text-xs font-semibold rounded-lg cursor-pointer">
+              <button type="submit" className="px-4 py-2 bg-[#0D0D12] text-white text-xs font-semibold rounded-lg cursor-pointer">
                 Add Record
               </button>
             </div>
