@@ -69,3 +69,8 @@ Never place WhatsApp Cloud API tokens or Admin credentials in `VITE_*` variables
    ```
 4. To connect `theospc.shop`: verify active ownership at your registrar, add the domain in your hosting console (Firebase Hosting or Cloud Run Custom Domains), add the provided `A`/`AAAA`/`TXT` verification records, and wait for SSL provisioning. Add `theospc.shop` to **Firebase Auth → Settings → Authorized domains** so Google Sign-In works on the live domain.
 5. Review and harden `firestore.rules` and `storage.rules`, and have Indian legal counsel review the draft policies on `/terms`, `/warranty`, `/returns`, `/shipping`, `/repair-agreement`, and `/privacy`.
+
+---
+
+## Branding revision
+See [OPERATING-GUIDE.md](OPERATING-GUIDE.md) for the visual changes, operator workflow, known scaling/security issues, local validation and pre-deployment checklist.
