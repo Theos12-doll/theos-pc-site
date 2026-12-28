@@ -7,6 +7,7 @@ import { buildWhatsAppUrl } from '../utils/format';
 export type AppRoute =
   | '/'
   | '/buy'
+  | '/marketplace-guide'
   | '/sell'
   | '/wtb'
   | '/services/pc'
@@ -199,6 +200,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
               <div>
                 <p className="text-xs font-semibold text-white mb-3">Policies & Legal</p>
                 <ul className="space-y-2 text-sm text-slate-400">
+                  <li><button onClick={() => navigate('/marketplace-guide')} className="hover:text-white cursor-pointer">Buying & Selling Guide</button></li>
                   <li><button onClick={() => navigate('/terms')} className="hover:text-white cursor-pointer">Terms & Conditions</button></li>
                   <li><button onClick={() => navigate('/warranty')} className="hover:text-white cursor-pointer">Warranty Policy</button></li>
                   <li><button onClick={() => navigate('/returns')} className="hover:text-white cursor-pointer">Returns & Refunds</button></li>
