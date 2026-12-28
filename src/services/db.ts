@@ -2,10 +2,15 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
   limit,
+  increment,
+  startAfter,
+  type QueryDocumentSnapshot,
+  runTransaction,
   orderBy,
   query,
   serverTimestamp,
@@ -36,7 +41,7 @@ import type {
   WtsEnquiry,
 } from '../types/models';
 import { DEFAULT_SERVICE_CATALOG, DEFAULT_SITE_SETTINGS, HARDWARE_CATEGORIES } from '../data/defaults';
-import { generateRefId, sanitizeId } from '../utils/format';
+import { generateRefId, sanitizeId, sanitizeExternalUrl } from '../utils/format';
 
 // ---------------------------------------------------------------------------
 // Image Upload (Firebase Storage with strict client checks)
@@ -126,11 +131,41 @@ export async function logAdminAction(
 // ---------------------------------------------------------------------------
 export async function fetchPublicProducts(maxItems = 80): Promise<Product[]> {
   try {
-    const q = query(collection(db, 'products'), orderBy('updatedAt', 'desc'), limit(maxItems));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Product, 'id'>) }));
+    const result: Product[] = [];
+    let cursor: QueryDocumentSnapshot | undefined;
+    // Bound reads: look past inactive rows without requiring a new composite index.
+    for (let page = 0; page < 3 && result.length < maxItems; page++) {
+      const base = query(collection(db, 'products'), orderBy('updatedAt', 'desc'), limit(maxItems));
+      const snap = await getDocs(cursor ? query(base, startAfter(cursor)) : base);
+      result.push(...snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Product, 'id'>) })).filter(isActiveListing));
+      if (snap.size < maxItems) break;
+      cursor = snap.docs[snap.docs.length - 1];
+    }
+    return result.slice(0, maxItems);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'products');
+  }
+}
+
+export function isActiveListing(product: Product): boolean {
+  return ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED'].includes(product.status) && product.quantity !== 0;
+}
+
+// Approximate detail-page visits, once per browser tab session per listing.
+// A failed write is not counted as a successful visit. No identity is stored.
+const countedViews = new Set<string>();
+export async function recordListingView(id: string): Promise<boolean> {
+  const key = 'theos-listing-view:' + id;
+  if (countedViews.has(key)) return false;
+  try { if (sessionStorage.getItem(key)) return false; } catch { /* storage may be blocked */ }
+  countedViews.add(key);
+  try {
+    await updateDoc(doc(db, 'products', sanitizeId(id)), { viewCount: increment(1) });
+    try { sessionStorage.setItem(key, '1'); } catch { /* memory fallback */ }
+    return true;
+  } catch {
+    countedViews.delete(key);
+    return false;
   }
 }
 
@@ -296,6 +331,7 @@ export async function submitWtsEnquiry(input: {
   notes?: string;
   ownerConfirmed: boolean;
   inspectionAgreed: boolean;
+  assuranceRequested?: boolean;
 }): Promise<string> {
   const refId = generateRefId('WTS');
   const payload: Record<string, unknown> = {
@@ -313,6 +349,7 @@ export async function submitWtsEnquiry(input: {
     pinCode: input.pinCode.trim().slice(0, 12),
     ownerConfirmed: Boolean(input.ownerConfirmed),
     inspectionAgreed: Boolean(input.inspectionAgreed),
+    assuranceRequested: Boolean(input.assuranceRequested),
     status: 'ENQUIRY RECEIVED',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -401,8 +438,8 @@ export async function fetchAdminCollection<T extends { id: string }>(
   }
 }
 
-export async function saveProduct(product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string): Promise<string> {
-  const docId = existingId ? sanitizeId(existingId) : sanitizeId(product.productCode || generateRefId('PRD'));
+type ProductInput = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'viewCount'>;
+function productPayload(product: ProductInput): Record<string, unknown> {
   const cleanPayload: Record<string, unknown> = {
     productCode: product.productCode.trim().slice(0, 40),
     name: product.name.trim().slice(0, 140),
@@ -410,9 +447,11 @@ export async function saveProduct(product: Omit<Product, 'id' | 'createdAt' | 'u
     model: product.model.trim().slice(0, 80),
     category: product.category.trim().slice(0, 60),
     condition: product.condition,
+    ...(product.quantity !== undefined ? { quantity: Math.max(0, Math.min(1000, Math.round(Number(product.quantity) || 0))) } : {}),
+    conditionGrade: product.conditionGrade || '',
     price: Math.max(0, Number(product.price) || 0),
     negotiable: Boolean(product.negotiable),
-    images: (product.images || []).filter(Boolean).slice(0, 10),
+    images: (product.images || []).map(sanitizeExternalUrl).filter((url): url is string => !!url && url.length <= 600).slice(0, 10),
     description: product.description.trim().slice(0, 3000),
     knownDefects: product.knownDefects.trim().slice(0, 1000),
     testingStatus: product.testingStatus.trim().slice(0, 120),
@@ -425,21 +464,81 @@ export async function saveProduct(product: Omit<Product, 'id' | 'createdAt' | 'u
     lastConfirmedAt: product.lastConfirmedAt.trim().slice(0, 40),
     updatedAt: serverTimestamp(),
   };
-  if (product.tspcCertId?.trim()) cleanPayload.tspcCertId = product.tspcCertId.trim().slice(0, 60);
-  if (product.warrantyDuration?.trim()) cleanPayload.warrantyDuration = product.warrantyDuration.trim().slice(0, 80);
+  cleanPayload.warrantyDuration = product.warrantyAvailable ? (product.warrantyDuration || '').trim().slice(0, 80) : '';
+  cleanPayload.tspcCertId = (product.tspcCertId || '').trim().slice(0, 60);
+  return cleanPayload;
+}
 
+export async function saveProduct(product: ProductInput, existingId?: string): Promise<string> {
+  const docId = existingId ? sanitizeId(existingId) : sanitizeId(product.productCode || generateRefId('PRD'));
+  const cleanPayload = productPayload(product);
   try {
     if (existingId) {
-      await updateDoc(doc(db, 'products', docId), cleanPayload);
+      await updateDoc(doc(db, 'products', docId), { ...cleanPayload, ...(product.quantity === undefined ? { quantity: deleteField() } : {}) });
       await logAdminAction('UPDATE', 'product', docId, `Updated listing ${product.name} (${product.status})`);
     } else {
-      await setDoc(doc(db, 'products', docId), { ...cleanPayload, createdAt: serverTimestamp() });
+      await runTransaction(db, async (tx) => {
+        const target = doc(db, 'products', docId);
+        if ((await tx.get(target)).exists()) throw new Error('Listing code already exists.');
+        tx.set(target, { ...cleanPayload, viewCount: 0, createdAt: serverTimestamp() });
+      });
       await logAdminAction('CREATE', 'product', docId, `Created listing ${product.name}`);
     }
     return docId;
   } catch (err) {
     handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `products/${docId}`);
   }
+}
+
+// Only a reviewed, sanitized projection can move from the private draft queue
+// to the public marketplace. Both transitions are atomic and safe on retry.
+export async function convertWtsToDraft(enquiryId: string, product: ProductInput): Promise<string> {
+  const id = sanitizeId('PRD-' + enquiryId);
+  const source = doc(db, 'wtsEnquiries', enquiryId);
+  const draft = doc(db, 'listingDrafts', id);
+  const publicRef = doc(db, 'products', id);
+  await runTransaction(db, async (tx) => {
+    const enquiry = await tx.get(source);
+    const previous = await tx.get(draft);
+    const published = await tx.get(publicRef);
+    if (!enquiry.exists() || enquiry.data().convertedProductId || enquiry.data().status === 'REJECTED' ||
+        previous.exists() || published.exists()) throw new Error('This submission cannot be converted again.');
+    tx.set(draft, { ...productPayload({ ...product, productCode: id, status: 'UNAVAILABLE' }), createdAt: serverTimestamp() });
+    tx.update(source, { status: 'CONVERTED', convertedProductId: id, updatedAt: serverTimestamp() });
+  });
+  await logAdminAction('CREATE', 'listingDrafts', id, 'Created private draft from WTS ' + enquiryId);
+  return id;
+}
+
+export async function publishListingDraft(id: string, product: ProductInput): Promise<void> {
+  if (!isActiveListing({ ...product, id })) throw new Error('Choose an active listing status before publishing.');
+  if (!product.description.trim() || !product.name.trim() || !Number.isFinite(product.price) || product.price <= 0) throw new Error('Add a name, description and positive price.');
+  const draft = doc(db, 'listingDrafts', id);
+  const target = doc(db, 'products', id);
+  await runTransaction(db, async (tx) => {
+    const source = await tx.get(draft);
+    const existing = await tx.get(target);
+    if (!source.exists() || existing.exists()) throw new Error('Draft no longer exists or is already published.');
+    tx.set(target, { ...productPayload({ ...product, productCode: source.data().productCode }), viewCount: source.data().viewCount ?? 0, createdAt: serverTimestamp() });
+    tx.delete(draft);
+  });
+  await logAdminAction('PUBLISH', 'products', id, 'Reviewed and published listing ' + product.name);
+}
+
+// For old UNAVAILABLE records that were intentionally meant to be drafts.
+// An admin selects them explicitly; never move old stock automatically.
+export async function moveInactiveListingToDraft(id: string): Promise<void> {
+  const source = doc(db, 'products', id);
+  const draft = doc(db, 'listingDrafts', id);
+  await runTransaction(db, async (tx) => {
+    const current = await tx.get(source);
+    const previous = await tx.get(draft);
+    if (!current.exists() || current.data().status !== 'UNAVAILABLE' || previous.exists()) throw new Error('Only an unavailable public listing can be moved to the private queue.');
+    const product = current.data() as ProductInput & { viewCount?: number };
+    tx.set(draft, { ...productPayload(product), viewCount: product.viewCount ?? 0, createdAt: serverTimestamp() });
+    tx.delete(source);
+  });
+  await logAdminAction('MOVE_TO_DRAFT', 'listingDrafts', id, 'Removed unavailable listing from public collection for private review');
 }
 
 export async function deleteDocumentByPath(colName: string, docId: string, label: string): Promise<void> {
