@@ -15,9 +15,9 @@ Production-oriented hardware marketplace, Want to Buy (WTB) / Want to Sell (WTS)
 
 ## Firestore Public vs. Private Split
 
-- **Public Read (Admin Write):** `products` (zero serial numbers or costs), `categories`, `serviceCatalog`, `communityEvents`, `siteSettings/public`, `certificateVerifications` (exact-ID `get` only; sanitized fields).
+- **Public Read (Admin Write, narrow visit-counter increment):** `products` (zero serial numbers or costs), `categories`, `serviceCatalog`, `communityEvents`, `siteSettings/public`, `certificateVerifications` (exact-ID `get` only; sanitized fields).
 - **Public Create (Admin Read/Write/Delete):** `productEnquiries`, `wtbEnquiries`, `wtsEnquiries` (mandatory ownership & inspection consent booleans), `serviceRequests`.
-- **Admin-Only:** `admins`, `inventory` (serials & acquisition cost), `dealers`, `transactions` (gross margin, net profit, royalty, partner share), `warranties`, `warrantyClaims`, `certifications` (internal inspection + serials), `notifications`, `auditLogs` (append-only).
+- **Admin-Only:** `listingDrafts`, `marketplaceDeals`, `admins`, `inventory` (serials & acquisition cost), `dealers`, `transactions` (gross margin, net profit, royalty, partner share), `warranties`, `warrantyClaims`, `certifications` (internal inspection + serials), `notifications`, `auditLogs` (append-only).
 
 See `firebase-blueprint.json`, `firestore.rules`, `storage.rules`, and `security_spec.md` for full schemas and rules.
 
@@ -74,3 +74,6 @@ Never place WhatsApp Cloud API tokens or Admin credentials in `VITE_*` variables
 
 ## Branding revision
 See [OPERATING-GUIDE.md](OPERATING-GUIDE.md) for the visual changes, operator workflow, known scaling/security issues, local validation and pre-deployment checklist.
+
+## Marketplace v2
+See [MARKETPLACE-V2-GUIDE.md](MARKETPLACE-V2-GUIDE.md) for the new listing review workflow, view metrics, assurance quote tracker, deployment/testing checklist and future provider-backed payment design.

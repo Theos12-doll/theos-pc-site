@@ -11,6 +11,9 @@
         "model": { "type": "string", "maxLength": 80 },
         "category": { "type": "string", "maxLength": 60 },
         "condition": { "type": "string", "enum": ["New", "Used", "Refurbished", "Recovered"] },
+        "conditionGrade": { "type": "string", "enum": ["", "Like new", "Good", "Fair", "For repair / parts"] },
+        "quantity": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "viewCount": { "type": "integer", "minimum": 0 },
         "price": { "type": "number" },
         "negotiable": { "type": "boolean" },
         "images": { "type": "array" },
@@ -30,6 +33,125 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["productCode", "name", "brand", "model", "category", "condition", "price", "negotiable", "images", "description", "knownDefects", "testingStatus", "tspcStatus", "warrantyAvailable", "sellerType", "stockOwnership", "location", "status", "lastConfirmedAt", "createdAt", "updatedAt"]
+    },
+    "MarketplaceDeal": {
+      "title": "Manual Marketplace Quote & Deal",
+      "description": "Admin-only tracking record. No stored payment balance, escrow, or money movement. Amounts frozen after creation.",
+      "type": "object",
+      "properties": {
+        "enquiryRef": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "STANDARD",
+            "ASSURANCE"
+          ]
+        },
+        "salePrice": {
+          "type": "number",
+          "minimum": 0
+        },
+        "successFeePct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "successFee": {
+          "type": "number",
+          "minimum": 0
+        },
+        "assuranceCharge": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shippingCharge": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buyerTotal": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sellerNet": {
+          "type": "number",
+          "minimum": 0
+        },
+        "warrantyTerms": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "QUOTED",
+            "ACCEPTED",
+            "INSPECTION",
+            "READY_TO_SHIP",
+            "SHIPPED",
+            "DELIVERED",
+            "DISPUTED",
+            "COMPLETED",
+            "CANCELLED"
+          ]
+        },
+        "tracking": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "deliveredOn": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "packingEvidence": {
+          "type": "boolean"
+        },
+        "unboxingEvidence": {
+          "type": "boolean"
+        },
+        "inspectionPassed": {
+          "type": "boolean"
+        },
+        "resolutionNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enquiryRef",
+        "productName",
+        "mode",
+        "salePrice",
+        "successFeePct",
+        "successFee",
+        "assuranceCharge",
+        "shippingCharge",
+        "buyerTotal",
+        "sellerNet",
+        "warrantyTerms",
+        "status",
+        "tracking",
+        "deliveredOn",
+        "packingEvidence",
+        "unboxingEvidence",
+        "inspectionPassed",
+        "resolutionNotes",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "Category": {
       "title": "Hardware Category",
@@ -142,6 +264,7 @@
         "notes": { "type": "string", "maxLength": 2000 },
         "ownerConfirmed": { "type": "boolean" },
         "inspectionAgreed": { "type": "boolean" },
+        "assuranceRequested": { "type": "boolean" },
         "status": { "type": "string", "enum": ["ENQUIRY RECEIVED", "UNDER REVIEW", "INSPECTION SCHEDULED", "NEGOTIATING", "ACCEPTED", "CONVERTED", "REJECTED"] },
         "negotiatedPrice": { "type": "number" },
         "inspectionAssigned": { "type": "string", "maxLength": 100 },
@@ -458,6 +581,8 @@
   },
   "firestore": {
     "/products/{productId}": { "schema": "Product", "description": "Public hardware marketplace listings (no PII/serials/cost)." },
+    "/listingDrafts/{draftId}": { "schema": "Product", "description": "Admin-only draft; review and publish a separately sanitized public projection." },
+    "/marketplaceDeals/{dealId}": { "schema": "MarketplaceDeal", "description": "Admin-only manual quote, dispatch, delivery and dispute tracking. No payment execution." },
     "/categories/{categoryId}": { "schema": "Category", "description": "Hardware categories." },
     "/serviceCatalog/{serviceId}": { "schema": "ServiceCatalogItem", "description": "Editable PC & Console service offerings." },
     "/productEnquiries/{enquiryId}": { "schema": "ProductEnquiry", "description": "Customer product enquiries (public create, admin read/write)." },

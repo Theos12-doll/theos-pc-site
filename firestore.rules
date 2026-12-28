@@ -38,7 +38,8 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         isVerifiedAdminEmail() ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) == true)
       );
     }
 
@@ -82,7 +83,7 @@ service cloud.firestore {
           'price', 'negotiable', 'images', 'description', 'knownDefects',
           'testingStatus', 'tspcStatus', 'tspcCertId', 'warrantyAvailable',
           'warrantyDuration', 'sellerType', 'stockOwnership', 'location',
-          'status', 'lastConfirmedAt', 'createdAt', 'updatedAt'
+          'status', 'lastConfirmedAt', 'createdAt', 'updatedAt', 'viewCount', 'quantity', 'conditionGrade'
         ]) &&
         data.productCode is string && data.productCode.size() >= 1 && data.productCode.size() <= 40 &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
@@ -104,7 +105,10 @@ service cloud.firestore {
         data.stockOwnership in ['Owned Inventory', 'Sourced via Dealer', 'Seller Consignment'] &&
         data.location is string && data.location.size() <= 100 &&
         data.status in ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED', 'SOLD', 'UNAVAILABLE'] &&
-        data.lastConfirmedAt is string && data.lastConfirmedAt.size() <= 40;
+        data.lastConfirmedAt is string && data.lastConfirmedAt.size() <= 40 &&
+        (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0)) &&
+        (!('quantity' in data) || (data.quantity is int && data.quantity >= 0 && data.quantity <= 1000)) &&
+        (!('conditionGrade' in data) || data.conditionGrade in ['', 'Like new', 'Good', 'Fair', 'For repair / parts']);
     }
 
     function isValidProductEnquiry(data) {
@@ -176,7 +180,7 @@ service cloud.firestore {
           'physicalDamage', 'missingComponents', 'serialNumber', 'imageUrls',
           'location', 'pinCode', 'notes', 'ownerConfirmed', 'inspectionAgreed',
           'status', 'negotiatedPrice', 'inspectionAssigned', 'adminNotes',
-          'convertedProductId', 'createdAt', 'updatedAt'
+          'convertedProductId', 'assuranceRequested', 'createdAt', 'updatedAt'
         ]) &&
         data.refId is string && data.refId.size() <= 40 && data.refId.matches('^WTS-[A-Za-z0-9\\-]+$') &&
         data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 100 &&
@@ -202,6 +206,7 @@ service cloud.firestore {
         isOptString(data, 'notes', 2000) &&
         data.ownerConfirmed is bool &&
         data.inspectionAgreed is bool &&
+        (!('assuranceRequested' in data) || data.assuranceRequested is bool) &&
         data.status in ['ENQUIRY RECEIVED', 'UNDER REVIEW', 'INSPECTION SCHEDULED', 'NEGOTIATING', 'ACCEPTED', 'CONVERTED', 'REJECTED'] &&
         isOptNumber(data, 'negotiatedPrice', 0, 10000000) &&
         isOptString(data, 'inspectionAssigned', 100) &&
@@ -299,7 +304,23 @@ service cloud.firestore {
       allow list: if true;
       allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasCreateTimestamps(incoming());
       allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing());
+      // Public visits may increment ONLY the count by exactly one. Do not
+      // change the listing timestamp or any public product information.
+      allow update: if isValidId(productId) &&
+        existing().status in ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED'] &&
+        existing().get('quantity', 1) > 0 &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) &&
+        incoming().viewCount is int &&
+        incoming().viewCount == existing().get('viewCount', 0) + 1;
       allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Seller submissions are never written to products until admin approval.
+    match /listingDrafts/{draftId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasCreateTimestamps(incoming());
+      allow update: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isAdmin() && isValidId(draftId);
     }
 
     match /categories/{categoryId} {
@@ -345,7 +366,9 @@ service cloud.firestore {
         incoming().status == 'ENQUIRY RECEIVED' &&
         !('adminNotes' in incoming()) &&
         hasCreateTimestamps(incoming()) &&
-        exists(/databases/$(database)/documents/products/$(incoming().productId));
+        exists(/databases/$(database)/documents/products/$(incoming().productId)) &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.status in ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED'] &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.get('quantity', 1) > 0;
       allow get, list: if isAdmin();
       allow update: if isAdmin() && isValidId(enquiryId) && isValidProductEnquiry(incoming()) &&
         incoming().refId == existing().refId &&
@@ -411,6 +434,40 @@ service cloud.firestore {
 
     match /dealers/{dealerId} {
       allow get, list, create, update, delete: if isAdmin();
+    }
+
+    function validDealTransition(prevStatus, nextStatus) {
+      return nextStatus == prevStatus ||
+        (prevStatus == 'QUOTED' && nextStatus in ['ACCEPTED', 'CANCELLED']) ||
+        (prevStatus == 'ACCEPTED' && nextStatus in ['INSPECTION','READY_TO_SHIP','CANCELLED','DISPUTED']) ||
+        (prevStatus == 'INSPECTION' && nextStatus in ['READY_TO_SHIP','CANCELLED','DISPUTED']) ||
+        (prevStatus == 'READY_TO_SHIP' && nextStatus in ['SHIPPED','DELIVERED','DISPUTED','CANCELLED']) ||
+        (prevStatus == 'SHIPPED' && nextStatus in ['DELIVERED','DISPUTED']) ||
+        (prevStatus == 'DELIVERED' && nextStatus in ['COMPLETED','DISPUTED']) ||
+        (prevStatus == 'DISPUTED' && nextStatus in ['INSPECTION','READY_TO_SHIP','SHIPPED','DELIVERED','CANCELLED']);
+    }
+
+    // Private workflow records, not a wallet or escrow ledger.
+    match /marketplaceDeals/{dealId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(dealId) && hasCreateTimestamps(incoming()) &&
+        incoming().status == 'QUOTED';
+      // Quote amounts are frozen once created; create a revised quote instead.
+      allow update: if isAdmin() && isValidId(dealId) && hasUpdateTimestamps(incoming(), existing()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'tracking', 'deliveredOn', 'packingEvidence', 'unboxingEvidence',
+          'inspectionPassed', 'resolutionNotes', 'updatedAt'
+        ]) &&
+        validDealTransition(existing().status, incoming().status) &&
+        incoming().packingEvidence is bool && incoming().unboxingEvidence is bool &&
+        incoming().inspectionPassed is bool &&
+        isOptString(incoming(), 'tracking', 200) &&
+        isOptString(incoming(), 'deliveredOn', 10) &&
+        isOptString(incoming(), 'resolutionNotes', 2000) &&
+        (!(incoming().status in ['DELIVERED', 'COMPLETED']) || incoming().deliveredOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+        (incoming().status != 'SHIPPED' || incoming().tracking.size() > 0) &&
+        (incoming().mode != 'ASSURANCE' || !(incoming().status in ['READY_TO_SHIP','SHIPPED','DELIVERED','COMPLETED']) || incoming().inspectionPassed == true);
+      allow delete: if false;
     }
 
     match /transactions/{transactionId} {
