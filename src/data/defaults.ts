@@ -533,6 +533,9 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
         paragraphs: [
           'Publishing a seller profile is optional. Your chosen display name, city and bio become public; an approved listing may link to your profile only when you consent to that association. Your Google email and private enquiry contact information are not copied into the profile. Do not share personal contact details, addresses, passwords or payment credentials in public profile fields or chat.',
           'Marketplace conversations are designed to be accessible only to their two participants through the app. They are not end-to-end encrypted. Closing a conversation stops new messages but does not erase its history. For support or data deletion requests, contact THEOS PC.',
+          'Seller verification is optional and involves a private request containing your Google email, public profile name, city and optional note, reviewed by authorised THEOS PC operators. If approved, only the matching public profile receives a verification badge; the request and internal response are not published.',
+          'After an eligible completed deal, buyers may submit a rating and review. Moderated public reviews show the rating, review text, product name and publication date, not the buyer account identifier. Avoid including personal information in reviews. Reports and their responses are private to the reporter and authorised operators. In-app activity notices are stored in your account.',
+          'With the reviewer’s permission, THEOS PC may manually display selected Google Business reviews, including the approved display name, rating and review or excerpt, with attribution and a link to Google. These are not automatically synchronised and do not represent every Google review. Contact THEOS PC to request removal. Google services are governed by Google’s own privacy terms.',
         ],
       },
       {
