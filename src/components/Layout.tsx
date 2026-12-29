@@ -1,3 +1,5 @@
+import { GOOGLE_BUSINESS_LINK } from '../types/googleReviews';
+import { NoticeBell } from './MarketplaceTrust';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, X, MessageCircle, UserRound } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/defaults';
@@ -23,6 +25,7 @@ export type AppRoute =
   | '/repair-agreement'
   | '/privacy'
   | '/account'
+  | '/notifications'
   | '/messages'
   | `/messages/${string}`
   | `/seller/${string}`
@@ -91,7 +94,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
     <div className="min-h-screen flex flex-col bg-[#F7F6FA] text-[#18151F]">
       {/* Strict 3-zone top bar */}
       <header className="sticky top-0 z-40 bg-[#0D0D12] text-white border-b border-slate-800/80 no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 lg:gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-6">
           {/* Zone 1: Single text element wordmark */}
           <button
             onClick={() => navigate('/')}
@@ -126,8 +129,9 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
           </nav>
 
           {/* Zone 3: 1 primary action + mobile drawer trigger */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             {isAdmin && <button onClick={() => navigate('/admin')} className="hidden xl:block text-xs text-slate-300 hover:text-white cursor-pointer">Admin</button>}
+            {user?.emailVerified && <NoticeBell key={user.uid} uid={user.uid} onNavigate={navigate}/>}
             {user && <button onClick={() => navigate('/messages')} aria-label="Messages" title="Messages" className="w-9 h-9 rounded-lg hover:bg-slate-800 inline-flex items-center justify-center cursor-pointer"><MessageCircle size={20}/></button>}
             <button onClick={() => navigate('/account')} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"><UserRound size={16}/><span className="hidden sm:inline">{user ? 'My account' : 'Sign in'}</span><span className="sr-only sm:hidden">{user ? 'My account' : 'Sign in'}</span></button>
             <button
@@ -226,6 +230,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
                     </a>
                   </li>
                   <li>{settings.location}</li>
+                  <li><a href={GOOGLE_BUSINESS_LINK} target="_blank" rel="noopener noreferrer" className="text-brand-400 hover:text-brand-300">Google Business reviews ↗</a></li>
                   <li><button onClick={() => navigate('/contact')} className="text-brand-400 hover:text-brand-300 cursor-pointer">Contact & Enquiry Hub</button></li>
                 </ul>
               </div>
