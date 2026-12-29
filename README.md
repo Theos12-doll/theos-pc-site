@@ -77,3 +77,6 @@ See [OPERATING-GUIDE.md](OPERATING-GUIDE.md) for the visual changes, operator wo
 
 ## Marketplace v2
 See [MARKETPLACE-V2-GUIDE.md](MARKETPLACE-V2-GUIDE.md) for the new listing review workflow, view metrics, assurance quote tracker, deployment/testing checklist and future provider-backed payment design.
+
+### Marketplace v3 — customer accounts and chat
+See [MARKETPLACE-V3-GUIDE.md](MARKETPLACE-V3-GUIDE.md) for Google sign-in, opt-in seller profile, private activity and messaging, named database rules and composite index deployment, and required staging checks.

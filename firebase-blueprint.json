@@ -5,6 +5,7 @@
       "description": "Publicly visible marketplace hardware item. Strictly excludes serial numbers, acquisition cost, dealer phone numbers, and internal profit margins.",
       "type": "object",
       "properties": {
+        "sellerUid": { "type": "string", "maxLength": 128 },
         "productCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Za-z0-9_\\-]+$" },
         "name": { "type": "string", "minLength": 2, "maxLength": 140 },
         "brand": { "type": "string", "maxLength": 60 },
@@ -192,6 +193,7 @@
       "description": "Customer enquiry linked to a marketplace listing. Public create, admin read/update/delete.",
       "type": "object",
       "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
         "refId": { "type": "string", "maxLength": 40, "pattern": "^ENQ-[A-Za-z0-9\\-]+$" },
         "productId": { "type": "string", "maxLength": 128 },
         "productName": { "type": "string", "maxLength": 140 },
@@ -212,6 +214,7 @@
       "description": "Structured customer purchase request. Public create, admin read/update/delete.",
       "type": "object",
       "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
         "refId": { "type": "string", "maxLength": 40, "pattern": "^WTB-[A-Za-z0-9\\-]+$" },
         "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
         "whatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
@@ -240,6 +243,8 @@
       "description": "Structured seller submission containing private serial number and contact info. Public create, admin read/update/delete.",
       "type": "object",
       "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "sellerUid": { "type": "string", "maxLength": 128 },
         "refId": { "type": "string", "maxLength": 40, "pattern": "^WTS-[A-Za-z0-9\\-]+$" },
         "sellerName": { "type": "string", "minLength": 2, "maxLength": 100 },
         "whatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
@@ -563,6 +568,177 @@
       },
       "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
     },
+    "SellerProfile": {
+      "title": "SellerProfile",
+      "description": "Opt-in public seller self-description; no private contact.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "city",
+        "bio",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccountActivity": {
+      "title": "AccountActivity",
+      "description": "Owner-only safe request projection.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "BUY",
+            "WTB",
+            "SELL"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "kind",
+        "reference",
+        "title",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "MarketplaceConversation": {
+      "title": "MarketplaceConversation",
+      "description": "Participant-only listing conversation.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "buyerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sellerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "participantUids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastSenderUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "closedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "productId",
+        "productName",
+        "buyerUid",
+        "sellerUid",
+        "participantUids",
+        "createdAt",
+        "lastMessageAt",
+        "lastMessageId",
+        "lastSenderUid",
+        "closedBy"
+      ]
+    },
+    "MarketplaceMessage": {
+      "title": "MarketplaceMessage",
+      "description": "Participant-only append-only message text.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "senderUid",
+        "text",
+        "createdAt"
+      ]
+    },
     "AuditLog": {
       "title": "Admin Audit Log",
       "description": "Immutable log of admin mutations.",
@@ -600,6 +776,10 @@
     "/siteSettings/{docId}": { "schema": "SiteSettings", "description": "Editable site configuration (docId: public)." },
     "/notifications/{notificationId}": { "schema": "NotificationLog", "description": "Admin-only notification logs." },
     "/admins/{uid}": { "schema": "AdminUser", "description": "Admin role allowlist." },
+    "/sellerProfiles/{uid}": { "schema": "SellerProfile", "description": "Opt-in public seller account; owner writes, published exact-ID reads." },
+    "/accountActivity/{uid}/entries/{refId}": { "schema": "AccountActivity", "description": "Private owner status view; no intake contacts or admin notes." },
+    "/marketplaceConversations/{threadId}": { "schema": "MarketplaceConversation", "description": "Listing-scoped private two-party conversations." },
+    "/marketplaceConversations/{threadId}/messages/{messageId}": { "schema": "MarketplaceMessage", "description": "Participant-only append-only text messages." },
     "/users/{uid}": { "schema": "UserProfile", "description": "Basic user profiles." },
     "/auditLogs/{logId}": { "schema": "AuditLog", "description": "Append-only admin audit trail." }
   }

@@ -14,6 +14,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function verifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -83,7 +87,7 @@ service cloud.firestore {
           'price', 'negotiable', 'images', 'description', 'knownDefects',
           'testingStatus', 'tspcStatus', 'tspcCertId', 'warrantyAvailable',
           'warrantyDuration', 'sellerType', 'stockOwnership', 'location',
-          'status', 'lastConfirmedAt', 'createdAt', 'updatedAt', 'viewCount', 'quantity', 'conditionGrade'
+          'status', 'lastConfirmedAt', 'createdAt', 'updatedAt', 'viewCount', 'quantity', 'conditionGrade', 'sellerUid'
         ]) &&
         data.productCode is string && data.productCode.size() >= 1 && data.productCode.size() <= 40 &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
@@ -108,6 +112,7 @@ service cloud.firestore {
         data.lastConfirmedAt is string && data.lastConfirmedAt.size() <= 40 &&
         (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0)) &&
         (!('quantity' in data) || (data.quantity is int && data.quantity >= 0 && data.quantity <= 1000)) &&
+        (!('sellerUid' in data) || isValidId(data.sellerUid)) &&
         (!('conditionGrade' in data) || data.conditionGrade in ['', 'Like new', 'Good', 'Fair', 'For repair / parts']);
     }
 
@@ -119,8 +124,9 @@ service cloud.firestore {
         data.keys().hasOnly([
           'refId', 'productId', 'productName', 'customerName', 'whatsapp',
           'email', 'location', 'message', 'status', 'adminNotes',
-          'createdAt', 'updatedAt'
+          'createdAt', 'updatedAt', 'ownerUid'
         ]) &&
+        (!('ownerUid' in data) || isValidId(data.ownerUid)) &&
         data.refId is string && data.refId.size() <= 40 && data.refId.matches('^ENQ-[A-Za-z0-9\\-]+$') &&
         data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
         data.productName is string && data.productName.size() <= 140 &&
@@ -144,8 +150,9 @@ service cloud.firestore {
           'productName', 'preferredBrand', 'quantity', 'conditionPreference',
           'budgetMin', 'budgetMax', 'expectedPurchaseDate', 'location',
           'pinCode', 'notes', 'referenceImageUrl', 'status', 'adminNotes',
-          'createdAt', 'updatedAt'
+          'createdAt', 'updatedAt', 'ownerUid'
         ]) &&
+        (!('ownerUid' in data) || isValidId(data.ownerUid)) &&
         data.refId is string && data.refId.size() <= 40 && data.refId.matches('^WTB-[A-Za-z0-9\\-]+$') &&
         data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
         data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 20 &&
@@ -180,8 +187,10 @@ service cloud.firestore {
           'physicalDamage', 'missingComponents', 'serialNumber', 'imageUrls',
           'location', 'pinCode', 'notes', 'ownerConfirmed', 'inspectionAgreed',
           'status', 'negotiatedPrice', 'inspectionAssigned', 'adminNotes',
-          'convertedProductId', 'assuranceRequested', 'createdAt', 'updatedAt'
+          'convertedProductId', 'assuranceRequested', 'createdAt', 'updatedAt', 'ownerUid', 'sellerUid'
         ]) &&
+        (!('ownerUid' in data) || isValidId(data.ownerUid)) &&
+        (!('sellerUid' in data) || (isValidId(data.sellerUid) && data.sellerUid == data.ownerUid)) &&
         data.refId is string && data.refId.size() <= 40 && data.refId.matches('^WTS-[A-Za-z0-9\\-]+$') &&
         data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 100 &&
         data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 20 &&
@@ -303,7 +312,7 @@ service cloud.firestore {
       allow get: if isValidId(productId);
       allow list: if true;
       allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasCreateTimestamps(incoming());
-      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing()) && incoming().get('sellerUid', '') == existing().get('sellerUid', '');
       // Public visits may increment ONLY the count by exactly one. Do not
       // change the listing timestamp or any public product information.
       allow update: if isValidId(productId) &&
@@ -319,7 +328,7 @@ service cloud.firestore {
     match /listingDrafts/{draftId} {
       allow get, list: if isAdmin();
       allow create: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasCreateTimestamps(incoming());
-      allow update: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing());
+      allow update: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing()) && incoming().get('sellerUid', '') == existing().get('sellerUid', '');
       allow delete: if isAdmin() && isValidId(draftId);
     }
 
@@ -363,7 +372,10 @@ service cloud.firestore {
     match /productEnquiries/{enquiryId} {
       allow create: if isValidId(enquiryId) &&
         isValidProductEnquiry(incoming()) &&
+        incoming().refId == enquiryId &&
         incoming().status == 'ENQUIRY RECEIVED' &&
+        (!('ownerUid' in incoming()) || (verifiedUser() && incoming().ownerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/accountActivity/$(request.auth.uid)/entries/$(enquiryId)).data.kind == 'BUY')) &&
         !('adminNotes' in incoming()) &&
         hasCreateTimestamps(incoming()) &&
         exists(/databases/$(database)/documents/products/$(incoming().productId)) &&
@@ -372,6 +384,7 @@ service cloud.firestore {
       allow get, list: if isAdmin();
       allow update: if isAdmin() && isValidId(enquiryId) && isValidProductEnquiry(incoming()) &&
         incoming().refId == existing().refId &&
+        incoming().get('ownerUid', '') == existing().get('ownerUid', '') &&
         hasUpdateTimestamps(incoming(), existing());
       allow delete: if isAdmin() && isValidId(enquiryId);
     }
@@ -379,12 +392,16 @@ service cloud.firestore {
     match /wtbEnquiries/{enquiryId} {
       allow create: if isValidId(enquiryId) &&
         isValidWtbEnquiry(incoming()) &&
+        incoming().refId == enquiryId &&
         incoming().status == 'ENQUIRY RECEIVED' &&
+        (!('ownerUid' in incoming()) || (verifiedUser() && incoming().ownerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/accountActivity/$(request.auth.uid)/entries/$(enquiryId)).data.kind == 'WTB')) &&
         !('adminNotes' in incoming()) &&
         hasCreateTimestamps(incoming());
       allow get, list: if isAdmin();
       allow update: if isAdmin() && isValidId(enquiryId) && isValidWtbEnquiry(incoming()) &&
         incoming().refId == existing().refId &&
+        incoming().get('ownerUid', '') == existing().get('ownerUid', '') &&
         hasUpdateTimestamps(incoming(), existing());
       allow delete: if isAdmin() && isValidId(enquiryId);
     }
@@ -392,7 +409,12 @@ service cloud.firestore {
     match /wtsEnquiries/{enquiryId} {
       allow create: if isValidId(enquiryId) &&
         isValidWtsEnquiry(incoming()) &&
+        incoming().refId == enquiryId &&
         incoming().status == 'ENQUIRY RECEIVED' &&
+        (!('ownerUid' in incoming()) || (verifiedUser() && incoming().ownerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/accountActivity/$(request.auth.uid)/entries/$(enquiryId)).data.kind == 'SELL')) &&
+        (!('sellerUid' in incoming()) || (verifiedUser() && incoming().sellerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/sellerProfiles/$(request.auth.uid)).data.published == true)) &&
         incoming().ownerConfirmed == true &&
         incoming().inspectionAgreed == true &&
         !('adminNotes' in incoming()) &&
@@ -403,6 +425,8 @@ service cloud.firestore {
       allow get, list: if isAdmin();
       allow update: if isAdmin() && isValidId(enquiryId) && isValidWtsEnquiry(incoming()) &&
         incoming().refId == existing().refId &&
+        incoming().get('ownerUid', '') == existing().get('ownerUid', '') &&
+        incoming().get('sellerUid', '') == existing().get('sellerUid', '') &&
         hasUpdateTimestamps(incoming(), existing());
       allow delete: if isAdmin() && isValidId(enquiryId);
     }
@@ -511,6 +535,99 @@ service cloud.firestore {
         incoming().email == existing().email &&
         hasUpdateTimestamps(incoming(), existing());
       allow delete: if isAdmin();
+    }
+
+
+    // Customers publish only explicitly chosen display fields. No public email/phone.
+    match /sellerProfiles/{uid} {
+      function validProfile() {
+        return incoming().keys().hasAll(['uid','displayName','city','bio','published','createdAt','updatedAt']) &&
+          incoming().keys().hasOnly(['uid','displayName','city','bio','published','createdAt','updatedAt']) &&
+          incoming().uid == uid && isValidId(uid) &&
+          incoming().displayName is string && incoming().displayName.size() >= 2 && incoming().displayName.size() <= 60 &&
+          incoming().city is string && incoming().city.size() >= 2 && incoming().city.size() <= 80 &&
+          incoming().bio is string && incoming().bio.size() <= 500 && incoming().published is bool;
+      }
+      allow get: if (isSignedIn() && request.auth.uid == uid) || isAdmin() || existing().published == true;
+      allow list: if false;
+      allow create: if verifiedUser() && request.auth.uid == uid && validProfile() && hasCreateTimestamps(incoming());
+      allow update: if verifiedUser() && request.auth.uid == uid && validProfile() && hasUpdateTimestamps(incoming(), existing());
+      allow update: if isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['published','updatedAt']) &&
+        incoming().published == false && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Private, intentionally minimal projection of customer requests.
+    match /accountActivity/{uid}/entries/{entryId} {
+      function validActivity() {
+        return isValidId(uid) && isValidId(entryId) &&
+          incoming().keys().hasAll(['kind','reference','title','status','updatedAt']) &&
+          incoming().keys().hasOnly(['kind','reference','title','status','productId','updatedAt']) &&
+          incoming().kind in ['BUY','SELL','WTB'] && incoming().reference == entryId &&
+          incoming().title is string && incoming().title.size() <= 140 &&
+          incoming().status in ['ENQUIRY RECEIVED','CONTACTED','RESERVED','CLOSED','UNDER REVIEW','INSPECTION SCHEDULED','NEGOTIATING','ACCEPTED','CONVERTED','REJECTED','SOURCING','QUOTED','CANCELLED'] &&
+          (!('productId' in incoming()) || isValidId(incoming().productId)) && incoming().updatedAt == request.time;
+      }
+      function matchesIntake(collectionName) {
+        let source = getAfter(/databases/$(database)/documents/$(collectionName)/$(entryId)).data;
+        return source.ownerUid == uid && source.refId == entryId && source.createdAt == request.time &&
+          (incoming().kind == 'BUY' ? (incoming().title == source.productName && incoming().productId == source.productId) :
+          (incoming().title == (incoming().kind == 'WTB' ? source.productName : source.exactModel) && !('productId' in incoming())));
+      }
+      allow get, list: if (isSignedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if verifiedUser() && request.auth.uid == uid && validActivity() &&
+        incoming().status == 'ENQUIRY RECEIVED' &&
+        (incoming().kind == 'BUY' ? matchesIntake('productEnquiries') : (incoming().kind == 'WTB' ? matchesIntake('wtbEnquiries') : matchesIntake('wtsEnquiries')));
+      allow create, update: if isAdmin() && validActivity();
+      allow delete: if isAdmin();
+    }
+
+    // Listing-scoped, two-party chat. No broad admin or public message access.
+    match /marketplaceConversations/{threadId} {
+      function participant(data) {
+        return isSignedIn() && request.auth.uid in data.participantUids;
+      }
+      function validNewThread() {
+        let item = get(/databases/$(database)/documents/products/$(incoming().productId)).data;
+        let seller = get(/databases/$(database)/documents/sellerProfiles/$(incoming().sellerUid)).data;
+        return incoming().keys().hasAll(['productId','productName','buyerUid','sellerUid','participantUids','createdAt','lastMessageAt','lastMessageId','lastSenderUid','closedBy']) &&
+          incoming().keys().hasOnly(['productId','productName','buyerUid','sellerUid','participantUids','createdAt','lastMessageAt','lastMessageId','lastSenderUid','closedBy']) &&
+          isValidId(incoming().productId) && isValidId(incoming().buyerUid) && isValidId(incoming().sellerUid) &&
+          incoming().buyerUid == request.auth.uid && incoming().buyerUid != incoming().sellerUid &&
+          threadId == incoming().productId + '~' + incoming().buyerUid + '~' + incoming().sellerUid &&
+          incoming().participantUids == [incoming().buyerUid,incoming().sellerUid] &&
+          item.sellerUid == incoming().sellerUid && item.name == incoming().productName &&
+          item.status in ['AVAILABLE','ENQUIRY RECEIVED','RESERVED'] && item.get('quantity',1) > 0 &&
+          seller.published == true && incoming().createdAt == request.time && incoming().lastMessageAt == request.time &&
+          incoming().lastMessageId == '' && incoming().lastSenderUid == '' && incoming().closedBy == '';
+      }
+      function validNewMessageHeader() {
+        let messageId = incoming().lastMessageId;
+        let message = getAfter(/databases/$(database)/documents/marketplaceConversations/$(threadId)/messages/$(messageId)).data;
+        return incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageAt','lastMessageId','lastSenderUid']) &&
+          isValidId(messageId) && !exists(/databases/$(database)/documents/marketplaceConversations/$(threadId)/messages/$(messageId)) &&
+          incoming().lastMessageAt == request.time && incoming().lastSenderUid == request.auth.uid &&
+          message.senderUid == request.auth.uid && message.createdAt == request.time;
+      }
+      allow get, list: if participant(existing());
+      allow create: if verifiedUser() && validNewThread();
+      allow update: if verifiedUser() && participant(existing()) && existing().closedBy == '' &&
+        ((incoming().diff(existing()).affectedKeys().hasOnly(['closedBy']) && incoming().closedBy == request.auth.uid) ||
+         validNewMessageHeader());
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parentPath() {
+          return /databases/$(database)/documents/marketplaceConversations/$(threadId);
+        }
+        allow get, list: if participant(get(parentPath()).data);
+        allow create: if verifiedUser() && participant(get(parentPath()).data) && get(parentPath()).data.closedBy == '' &&
+          isValidId(messageId) && incoming().keys().hasAll(['senderUid','text','createdAt']) &&
+          incoming().keys().hasOnly(['senderUid','text','createdAt']) && incoming().senderUid == request.auth.uid &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 2000 &&
+          incoming().createdAt == request.time && getAfter(parentPath()).data.lastMessageId == messageId &&
+          getAfter(parentPath()).data.lastMessageAt == request.time && getAfter(parentPath()).data.lastSenderUid == request.auth.uid;
+        allow update, delete: if false;
+      }
     }
 
     // Append-only audit log
