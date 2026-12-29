@@ -1,3 +1,4 @@
+import { GoogleBusinessReviews } from '../components/GoogleBusinessReviews';
 import { useEffect, useState } from 'react';
 import { ArrowRight, MessageCircle, ShieldCheck, Wrench, Users, Search } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/defaults';
@@ -263,6 +264,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </div>
       </section>
+
+      <GoogleBusinessReviews/>
 
       {/* Community Updates if present */}
       {events.length > 0 && (

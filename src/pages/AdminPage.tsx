@@ -1,3 +1,5 @@
+import { AdminTrust } from '../components/admin/AdminTrust';
+import { AdminBusinessReviews } from '../components/admin/AdminBusinessReviews';
 import { useCallback, useEffect, useState } from 'react';
 import {
   LayoutDashboard,
@@ -7,6 +9,7 @@ import {
   Briefcase,
   ShieldCheck,
   Settings,
+  Star,
   LogOut,
   Lock,
 } from 'lucide-react';
@@ -48,6 +51,8 @@ const ADMIN_TABS = [
   { id: 'enquiries', label: 'Enquiries (WTB/WTS)', icon: Inbox },
   { id: 'inventory', label: 'Listings & Inventory', icon: Package },
   { id: 'deals', label: 'Marketplace Deals', icon: Briefcase },
+  { id: 'trust', label: 'Verification, Reviews & Reports', icon: ShieldCheck },
+  { id: 'google-reviews', label: 'Google Customer Reviews', icon: Star },
   { id: 'services', label: 'Services & Catalogue', icon: Wrench },
   { id: 'operations', label: 'Dealers, Finance & Warranty', icon: Briefcase },
   { id: 'tspc', label: 'TSPC Certificates', icon: ShieldCheck },
@@ -257,6 +262,8 @@ export function AdminPage() {
           {tab === 'inventory' && (
             <AdminInventory products={products} drafts={drafts} inventory={inventory} onRefresh={loadAll} />
           )}
+          {tab === 'trust' && <AdminTrust/>}
+          {tab === 'google-reviews' && <AdminBusinessReviews/>}
           {tab === 'deals' && <AdminDeals deals={deals} onRefresh={loadAll} />}
           {tab === 'services' && <AdminServices requests={services} onRefresh={loadAll} />}
           {tab === 'operations' && (
