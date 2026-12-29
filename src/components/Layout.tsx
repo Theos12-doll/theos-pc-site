@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Menu, X, MessageCircle } from 'lucide-react';
+import { Menu, X, MessageCircle, UserRound } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/defaults';
+import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { buildWhatsAppUrl } from '../utils/format';
 
@@ -21,6 +22,10 @@ export type AppRoute =
   | '/shipping'
   | '/repair-agreement'
   | '/privacy'
+  | '/account'
+  | '/messages'
+  | `/messages/${string}`
+  | `/seller/${string}`
   | '/admin'
   | `/product/${string}`;
 
@@ -41,6 +46,7 @@ const TOP_NAV = [
 export function Layout({ route, onNavigate, children }: LayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { settings } = useSite();
+  const { user, isAdmin } = useAuth();
   const contentRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -85,7 +91,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
     <div className="min-h-screen flex flex-col bg-[#F7F6FA] text-[#18151F]">
       {/* Strict 3-zone top bar */}
       <header className="sticky top-0 z-40 bg-[#0D0D12] text-white border-b border-slate-800/80 no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 lg:gap-6">
           {/* Zone 1: Single text element wordmark */}
           <button
             onClick={() => navigate('/')}
@@ -97,7 +103,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
           </button>
 
           {/* Zone 2: 5 concise single-line text nav links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300" aria-label="Primary">
+          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-300" aria-label="Primary">
             {TOP_NAV.map((item) => {
               const active =
                 route === item.path ||
@@ -121,15 +127,12 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
 
           {/* Zone 3: 1 primary action + mobile drawer trigger */}
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              onClick={() => navigate('/admin')}
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {isAdminRoute ? 'Dashboard' : 'Admin Portal'}
-            </button>
+            {isAdmin && <button onClick={() => navigate('/admin')} className="hidden xl:block text-xs text-slate-300 hover:text-white cursor-pointer">Admin</button>}
+            {user && <button onClick={() => navigate('/messages')} aria-label="Messages" title="Messages" className="w-9 h-9 rounded-lg hover:bg-slate-800 inline-flex items-center justify-center cursor-pointer"><MessageCircle size={20}/></button>}
+            <button onClick={() => navigate('/account')} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"><UserRound size={16}/><span className="hidden sm:inline">{user ? 'My account' : 'Sign in'}</span><span className="sr-only sm:hidden">{user ? 'My account' : 'Sign in'}</span></button>
             <button
               onClick={() => setMenuOpen((prev) => !prev)}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
             >
@@ -140,7 +143,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
 
         {/* Mobile navigation drawer */}
         {menuOpen && (
-          <div className="md:hidden bg-[#18151F] border-t border-slate-800 px-4 py-4 space-y-1">
+          <div className="lg:hidden bg-[#18151F] border-t border-slate-800 px-4 py-4 space-y-1">
             {[
               { label: 'Home', path: '/' },
               { label: 'Buy Hardware', path: '/buy' },
@@ -151,7 +154,9 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
               { label: 'TSPC Certification & Verify', path: '/tspc' },
               { label: 'About THEOS PC', path: '/about' },
               { label: 'Contact', path: '/contact' },
-              { label: 'Admin Portal', path: '/admin' },
+              { label: 'My account', path: '/account' },
+              { label: 'Messages', path: '/messages' },
+              ...(isAdmin ? [{ label: 'Admin Portal', path: '/admin' }] : []),
             ].map((link) => (
               <button
                 key={link.path}
