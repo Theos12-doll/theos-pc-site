@@ -264,6 +264,7 @@ export function AdminEnquiries({ wtb, wts, productEnquiries, onRefresh }: AdminE
                     <p className="text-xs text-slate-500">
                       Serial (Private): <span className="font-mono">{item.serialNumber || 'Not provided'}</span> · Invoice: {item.hasInvoice ? 'Yes' : 'No'} · Warranty: {item.remainingWarranty || 'None'}
                     </p>
+                    <p className="text-xs text-slate-600">{item.ownerUid ? 'Account-linked submission' : 'Guest submission'}{item.sellerUid ? <> · Seller consented to a public profile and messaging. <a className="text-brand-700 font-semibold" href={'/seller/' + encodeURIComponent(item.sellerUid)} target="_blank" rel="noopener noreferrer">View seller profile</a></> : ' · Managed enquiries only'}</p>
                     <p className="text-xs text-slate-600">Requested support: {item.assuranceRequested ? 'Physical testing, shipping and warranty quote' : 'Standard marketplace'}</p>
                     {(item.knownIssues || item.physicalDamage || item.previousRepairs) && (
                       <p className="text-xs text-amber-800 bg-amber-50 rounded p-2">
