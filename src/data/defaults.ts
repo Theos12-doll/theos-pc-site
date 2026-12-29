@@ -519,6 +519,7 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
         heading: '1. Information We Collect',
         paragraphs: [
           'When you submit a WTB, WTS, product enquiry, or service booking, we collect your name, WhatsApp/phone number, optional email, city/PIN code, hardware details, and voluntarily uploaded reference images. Serial numbers submitted via WTS or Service forms are stored privately for verification and warranty records.',
+          'When you use Google sign-in, Firebase Authentication maintains your account identifier and Google account details. Signed-in marketplace enquiries can be linked to your account to show request status. If you start a conversation, its participants, listing, message text and timestamps are stored in Firestore.',
         ],
       },
       {
@@ -528,13 +529,20 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
         ],
       },
       {
-        heading: '3. Public TSPC Verification Records',
+        heading: '3. Seller Profiles & Messages',
+        paragraphs: [
+          'Publishing a seller profile is optional. Your chosen display name, city and bio become public; an approved listing may link to your profile only when you consent to that association. Your Google email and private enquiry contact information are not copied into the profile. Do not share personal contact details, addresses, passwords or payment credentials in public profile fields or chat.',
+          'Marketplace conversations are designed to be accessible only to their two participants through the app. They are not end-to-end encrypted. Closing a conversation stops new messages but does not erase its history. For support or data deletion requests, contact THEOS PC.',
+        ],
+      },
+      {
+        heading: '4. Public TSPC Verification Records',
         paragraphs: [
           'Public certificate verification displays only non-personal hardware inspection details (model, test notes, status, date, and technician name) when queried by an exact Certificate ID.',
         ],
       },
       {
-        heading: '4. Contact & Data Requests',
+        heading: '5. Contact & Data Requests',
         paragraphs: [
           'To request correction or deletion of your enquiry details (where not required for statutory warranty or invoice records), email theospcenterprises@gmail.com.',
         ],
