@@ -739,6 +739,419 @@
         "createdAt"
       ]
     },
+    "SellerVerification": {
+      "title": "Private seller verification",
+      "description": "Owner and admin only; manually checked account identity.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "VERIFIED",
+            "DECLINED",
+            "REVOKED"
+          ]
+        },
+        "response": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "city",
+        "email",
+        "note",
+        "status",
+        "response",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SellerTrust": {
+      "title": "Public badge projection",
+      "description": "Public exact-ID only when verified and profile identity matches.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "city",
+        "verified",
+        "updatedAt"
+      ]
+    },
+    "ReviewEntitlement": {
+      "title": "Private review invitation",
+      "description": "Admin generated from an eligible completed deal.",
+      "type": "object",
+      "properties": {
+        "dealId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "buyerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sellerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "publicReviewId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "dealId",
+        "buyerUid",
+        "sellerUid",
+        "productId",
+        "publicReviewId",
+        "productName",
+        "createdAt"
+      ]
+    },
+    "ReviewPublicationKey": {
+      "title": "Private review binding",
+      "description": "Admin-only exact invitation to random public review key.",
+      "type": "object",
+      "properties": {
+        "enquiryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sellerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enquiryId",
+        "sellerUid",
+        "createdAt"
+      ]
+    },
+    "MarketplaceReviewSubmission": {
+      "title": "Private review submission",
+      "description": "Buyer submits once; admin moderates.",
+      "type": "object",
+      "properties": {
+        "buyerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sellerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "PUBLISHED",
+            "DECLINED",
+            "HIDDEN"
+          ]
+        },
+        "response": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "buyerUid",
+        "sellerUid",
+        "rating",
+        "body",
+        "status",
+        "response",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicSellerReview": {
+      "title": "Published seller review",
+      "description": "Only moderated content; no buyer ID.",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "rating",
+        "body",
+        "productName",
+        "publishedAt"
+      ]
+    },
+    "MarketplaceReport": {
+      "title": "Private marketplace report",
+      "description": "Reporter and admin only.",
+      "type": "object",
+      "properties": {
+        "reporterUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "LISTING",
+            "SELLER",
+            "CONVERSATION"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 386
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "Misleading information",
+            "Suspected scam",
+            "Harassment or abuse",
+            "Prohibited or stolen item",
+            "Other"
+          ]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OPEN",
+            "UNDER_REVIEW",
+            "RESOLVED",
+            "DISMISSED"
+          ]
+        },
+        "response": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reporterUid",
+        "kind",
+        "target",
+        "reason",
+        "details",
+        "status",
+        "response",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketplaceNotice": {
+      "title": "Private notice",
+      "description": "Recipient reads; restricted sender or admin creates.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "MESSAGE",
+            "ACTIVITY",
+            "VERIFICATION",
+            "REVIEW",
+            "REPORT"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 540
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "kind",
+        "reference",
+        "title",
+        "read",
+        "createdAt"
+      ]
+    },
+    "BusinessReview": {
+      "title": "Curated Google Customer Review",
+      "description": "Manually entered, consent-confirmed customer review; only published documents publicly readable.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "text": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "excerpt": {
+          "type": "boolean"
+        },
+        "permissionConfirmed": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "displayOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "rating",
+        "text",
+        "sourceUrl",
+        "excerpt",
+        "permissionConfirmed",
+        "published",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "AuditLog": {
       "title": "Admin Audit Log",
       "description": "Immutable log of admin mutations.",
@@ -780,6 +1193,15 @@
     "/accountActivity/{uid}/entries/{refId}": { "schema": "AccountActivity", "description": "Private owner status view; no intake contacts or admin notes." },
     "/marketplaceConversations/{threadId}": { "schema": "MarketplaceConversation", "description": "Listing-scoped private two-party conversations." },
     "/marketplaceConversations/{threadId}/messages/{messageId}": { "schema": "MarketplaceMessage", "description": "Participant-only append-only text messages." },
+    "/sellerVerifications/{uid}": {"schema": "SellerVerification", "description": "Owner and admin only; manually checked account identity."},
+    "/sellerTrust/{uid}": {"schema": "SellerTrust", "description": "Public exact-ID only when verified and profile identity matches."},
+    "/reviewEntitlements/{enquiryId}": {"schema": "ReviewEntitlement", "description": "Admin generated from an eligible completed deal."},
+    "/reviewPublicationKeys/{publicReviewId}": {"schema": "ReviewPublicationKey", "description": "Admin-only exact invitation to random public review key."},
+    "/marketplaceReviewSubmissions/{enquiryId}": {"schema": "MarketplaceReviewSubmission", "description": "Buyer submits once; admin moderates."},
+    "/sellerReviews/{sellerUid}/items/{publicReviewId}": {"schema": "PublicSellerReview", "description": "Only moderated content; no buyer ID."},
+    "/marketplaceReports/{reportId}": {"schema": "MarketplaceReport", "description": "Reporter and admin only."},
+    "/marketplaceNotices/{uid}/items/{noticeId}": {"schema": "MarketplaceNotice", "description": "Recipient reads; restricted sender or admin creates."},
+    "/businessReviews/{reviewId}": { "schema": "BusinessReview", "description": "Manually maintained Google testimonials; draft restricted to admins." },
     "/users/{uid}": { "schema": "UserProfile", "description": "Basic user profiles." },
     "/auditLogs/{logId}": { "schema": "AuditLog", "description": "Append-only admin audit trail." }
   }

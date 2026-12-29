@@ -80,3 +80,6 @@ See [MARKETPLACE-V2-GUIDE.md](MARKETPLACE-V2-GUIDE.md) for the new listing revie
 
 ### Marketplace v3 — customer accounts and chat
 See [MARKETPLACE-V3-GUIDE.md](MARKETPLACE-V3-GUIDE.md) for Google sign-in, opt-in seller profile, private activity and messaging, named database rules and composite index deployment, and required staging checks.
+
+### Marketplace v4 — seller trust, reviews and reporting
+See [MARKETPLACE-V4-GUIDE.md](MARKETPLACE-V4-GUIDE.md) for verification, completed-deal reviews, notifications, private report moderation, manual Google Business review carousel and staging requirements.
