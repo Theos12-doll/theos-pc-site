@@ -15,6 +15,7 @@ import { AboutPage } from './pages/AboutPage';
 import { PolicyPage } from './pages/PolicyPage';
 import { ContactPage } from './pages/ContactPage';
 import { MarketplaceGuidePage } from './pages/MarketplaceGuidePage';
+import { AccountPage, MessagesPage, SellerProfilePage } from './pages/MarketplaceAccountPages';
 import { AdminPage } from './pages/AdminPage';
 
 function RouterApp() {
@@ -36,6 +37,9 @@ function RouterApp() {
   const renderPage = () => {
     if (route === '/' || route === '') return <HomePage onNavigate={navigate} />;
     if (route === '/marketplace-guide') return <MarketplaceGuidePage onNavigate={navigate} />;
+    if (route === '/account') return <AccountPage onNavigate={navigate} />;
+    if (route === '/messages' || route.startsWith('/messages/')) return <MessagesPage threadId={route.startsWith('/messages/') ? route.slice(10) : undefined} onNavigate={navigate} />;
+    if (route.startsWith('/seller/')) return <SellerProfilePage uid={route.slice(8)} onNavigate={navigate} />;
     if (route === '/buy') return <BuyPage onNavigate={navigate} />;
     if (route.startsWith('/product/')) {
       const id = decodeURIComponent(route.replace('/product/', ''));
