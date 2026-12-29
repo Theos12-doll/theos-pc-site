@@ -74,6 +74,7 @@ export interface Product {
   status: ProductStatus;
   lastConfirmedAt: string;
   viewCount?: number;
+  sellerUid?: string;
   quantity?: number;
   conditionGrade?: '' | 'Like new' | 'Good' | 'Fair' | 'For repair / parts';
   createdAt?: unknown;
@@ -104,6 +105,7 @@ export interface ServiceCatalogItem {
 
 export interface ProductEnquiry {
   id: string;
+  ownerUid?: string;
   refId: string;
   productId: string;
   productName: string;
@@ -120,6 +122,7 @@ export interface ProductEnquiry {
 
 export interface WtbEnquiry {
   id: string;
+  ownerUid?: string;
   refId: string;
   customerName: string;
   whatsapp: string;
@@ -144,6 +147,8 @@ export interface WtbEnquiry {
 
 export interface WtsEnquiry {
   id: string;
+  ownerUid?: string;
+  sellerUid?: string;
   refId: string;
   sellerName: string;
   whatsapp: string;
@@ -423,4 +428,43 @@ export interface MarketplaceDeal {
   resolutionNotes: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+// Public seller identity is deliberately separate from private Google Auth/user records.
+export interface SellerProfile {
+  uid: string;
+  displayName: string;
+  city: string;
+  bio: string;
+  published: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+export interface AccountActivity {
+  id: string;
+  kind: 'SELL' | 'BUY' | 'WTB';
+  reference: string;
+  title: string;
+  status: string;
+  productId?: string;
+  updatedAt?: unknown;
+}
+export interface MarketplaceConversation {
+  id: string;
+  productId: string;
+  productName: string;
+  buyerUid: string;
+  sellerUid: string;
+  participantUids: string[];
+  createdAt?: unknown;
+  lastMessageAt?: unknown;
+  lastMessageId: string;
+  lastSenderUid: string;
+  closedBy: string;
+}
+export interface MarketplaceMessage {
+  id: string;
+  senderUid: string;
+  text: string;
+  createdAt?: unknown;
 }
