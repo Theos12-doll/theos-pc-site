@@ -1,6 +1,8 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Upload, X } from 'lucide-react';
 import { HARDWARE_CATEGORIES } from '../data/defaults';
+import { useAuth } from '../context/AuthContext';
+import { getSellerProfile } from '../services/marketplaceAccounts';
 import { useSite } from '../context/SiteContext';
 import { useToast } from '../components/Toast';
 import { dispatchAdminNotification, submitWtsEnquiry, uploadImageFile } from '../services/db';
@@ -14,6 +16,15 @@ interface WtsPageProps {
 
 export function WtsPage({ onNavigate }: WtsPageProps) {
   const { settings } = useSite();
+  const { user, authReady, signInWithGoogle } = useAuth();
+  const [profilePublished, setProfilePublished] = useState(false);
+  const [linkSellerProfile, setLinkSellerProfile] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setLinkSellerProfile(false); setProfilePublished(false);
+    if (user?.emailVerified) getSellerProfile(user.uid).then(p => { if (active) setProfilePublished(p?.published === true); }).catch(() => {});
+    return () => { active = false; };
+  }, [user?.uid]);
   const { showToast } = useToast();
 
   const [sellerName, setSellerName] = useState('');
@@ -108,6 +119,7 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         ownerConfirmed,
         inspectionAgreed,
         assuranceRequested,
+        linkSellerProfile: linkSellerProfile && profilePublished,
       });
       setSubmittedRef(refId);
       const notify = await dispatchAdminNotification(
@@ -165,7 +177,7 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
       <div className="mb-6">
         <h1 className="font-display text-3xl font-bold text-slate-900">Sell Your Hardware (WTS)</h1>
         <p className="text-sm text-slate-600 mt-1">
-          List your hardware for free. Submit photographs and details for review; approved listings appear on Buy Hardware. Your contact details and serial number are not public.'
+          List your hardware for free. Submit photographs and details for review; approved listings appear on Buy Hardware. Your contact details and serial number are not public.
         </p>
       </div>
 
@@ -177,6 +189,10 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         Submitting a selling enquiry does not guarantee acceptance or a purchase offer. THEOS PC may inspect, negotiate, reject, or decline any product.
       </div>
 
+      <div className="bg-white rounded-xl border border-slate-200 p-4 mb-5 space-y-2">
+        <p className="font-semibold text-sm">Seller account</p>
+        {user?.emailVerified ? <><p className="text-sm text-slate-600">This submission will appear in your private account activity.</p>{profilePublished ? <label className="flex gap-2 items-start text-sm"><input type="checkbox" className="mt-1 accent-brand-600" checked={linkSellerProfile} onChange={e => setLinkSellerProfile(e.target.checked)}/><span>Link my public seller profile to this listing if THEOS PC approves it. Buyers can then message me privately.</span></label> : <button type="button" className="text-brand-700 font-semibold text-sm cursor-pointer" onClick={() => onNavigate('/account')}>Create or publish your optional seller profile before linking it</button>}</> : <><p className="text-sm text-slate-600">Continue as a guest, or sign in to track this submission and optionally link a public seller profile.</p><button type="button" disabled={!authReady} className="text-brand-700 font-semibold text-sm cursor-pointer" onClick={() => void signInWithGoogle().catch(e => showToast(getReadableErrorMessage(e), 'error'))}>Sign in with Google</button></>}
+      </div>
       <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5">
         <input type="text" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
 

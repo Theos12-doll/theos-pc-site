@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Upload } from 'lucide-react';
 import { HARDWARE_CATEGORIES } from '../data/defaults';
+import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { useToast } from '../components/Toast';
 import { dispatchAdminNotification, submitWtbEnquiry, uploadImageFile } from '../services/db';
@@ -13,6 +14,7 @@ interface WtbPageProps {
 
 export function WtbPage({ onNavigate }: WtbPageProps) {
   const { settings } = useSite();
+  const { user, authReady, signInWithGoogle } = useAuth();
   const { showToast } = useToast();
 
   const [customerName, setCustomerName] = useState('');
@@ -139,6 +141,7 @@ export function WtbPage({ onNavigate }: WtbPageProps) {
         </p>
       </div>
 
+      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-4 text-sm text-slate-600">{user?.emailVerified ? 'This sourcing request will appear in your private account activity.' : <>Continue as a guest or <button type="button" disabled={!authReady} className="text-brand-700 font-semibold cursor-pointer" onClick={() => void signInWithGoogle().catch(e => showToast(getReadableErrorMessage(e), 'error'))}>sign in with Google</button> to track your request.</>}</div>
       <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5">
         <input type="text" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" />
 

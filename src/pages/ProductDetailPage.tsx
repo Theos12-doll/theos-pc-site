@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, MessageCircle, ShieldCheck, Eye, CalendarDays, Share2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { getSellerProfile, openListingConversation } from '../services/marketplaceAccounts';
 import { useSite } from '../context/SiteContext';
 import { useToast } from '../components/Toast';
 import {
@@ -9,7 +11,7 @@ import {
   isActiveListing,
   submitProductEnquiry,
 } from '../services/db';
-import type { Product } from '../types/models';
+import type { Product, SellerProfile } from '../types/models';
 import { buildWhatsAppUrl, formatINR, formatIST } from '../utils/format';
 import { HardwareVisual } from '../components/HardwareVisual';
 import { getReadableErrorMessage } from '../firebase/errors';
@@ -21,6 +23,9 @@ interface ProductDetailPageProps {
 
 export function ProductDetailPage({ productId, onNavigate }: ProductDetailPageProps) {
   const { settings } = useSite();
+  const { user, authReady, signInWithGoogle } = useAuth();
+  const [seller, setSeller] = useState<SellerProfile | null>(null);
+  const [openingChat, setOpeningChat] = useState(false);
   const { showToast } = useToast();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,6 +66,23 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
       active = false;
     };
   }, [productId]);
+
+  useEffect(() => {
+    let live = true; setSeller(null);
+    if (product?.sellerUid) getSellerProfile(product.sellerUid).then(p => { if (live && p?.published) setSeller(p); }).catch(() => {});
+    return () => { live = false; };
+  }, [product?.sellerUid, user?.uid]);
+
+  const startChat = async () => {
+    if (!product || !seller) return;
+    setOpeningChat(true);
+    try {
+      if (!user) await signInWithGoogle();
+      const id = await openListingConversation(product);
+      onNavigate('/messages/' + id);
+    } catch (e) { showToast(getReadableErrorMessage(e), 'error'); }
+    finally { setOpeningChat(false); }
+  };
 
   const handleEnquirySubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -229,6 +251,14 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
 
         {/* Right Purchase / Enquiry Module */}
         <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+          {seller && <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 bg-brand-50 text-brand-700 rounded-xl flex items-center justify-center font-bold uppercase shrink-0">{seller.displayName.slice(0, 2)}</div>
+              <div className="min-w-0"><p className="text-xs text-slate-500">Listed by</p><button className="font-bold text-brand-700 text-left break-words cursor-pointer" onClick={() => onNavigate('/seller/' + seller.uid)}>{seller.displayName}</button><p className="text-xs text-slate-500">{seller.city}</p></div>
+            </div>
+            {activeListing && (user?.uid === seller.uid ? <button className="w-full px-4 py-2.5 border border-brand-300 text-brand-700 rounded-lg text-sm font-semibold cursor-pointer" onClick={() => onNavigate('/messages')}>Your listing · View messages</button> : <button disabled={!authReady || openingChat} onClick={startChat} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold cursor-pointer"><MessageCircle size={16}/>{openingChat ? 'Opening chat…' : user ? 'Message seller' : 'Sign in to message seller'}</button>)}
+            <p className="text-xs text-slate-500">Seller-provided profile. For managed transactions or THEOS PC assurance, use the enquiry below.</p>
+          </section>}
           <div className="bg-white border border-slate-200 rounded-xl p-6">
             <p className="text-xs text-slate-500">
               {product.category} · Code: <span className="font-mono">{product.productCode}</span>
@@ -285,8 +315,9 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
                 <form onSubmit={handleEnquirySubmit} className="space-y-3">
                   <h2 className="text-sm font-semibold text-slate-900">Submit Availability Enquiry</h2>
                   <p className="text-xs text-slate-500">
-                    Online payment is disabled in v1. Your enquiry is saved first, then confirmed manually.
+                    Your enquiry is saved first, then confirmed manually. Online payment is not enabled.
                   </p>
+                  <p className="text-xs text-slate-500">{user?.emailVerified ? 'This enquiry will appear in your account activity.' : 'You can enquire as a guest. Sign in to track it in your account.'} {!user && <button type="button" disabled={!authReady} className="font-semibold text-brand-700 cursor-pointer" onClick={() => void signInWithGoogle().catch(e => showToast(getReadableErrorMessage(e), 'error'))}>Sign in</button>}</p>
                   <input
                     required
                     value={customerName}
