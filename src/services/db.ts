@@ -11,6 +11,7 @@ import {
   startAfter,
   type QueryDocumentSnapshot,
   runTransaction,
+  writeBatch,
   orderBy,
   query,
   serverTimestamp,
@@ -226,6 +227,29 @@ export async function verifyPublicCertificate(certificateId: string): Promise<Ce
 
 // ---------------------------------------------------------------------------
 // Public Intake Creates (Save to Firestore FIRST)
+// An activity entry exposes only the submitter's reference, item and status,
+// never the private intake's contact information or internal admin notes.
+function accountActivityRef(uid: string, ref: string) {
+  return doc(db, 'accountActivity', uid, 'entries', ref);
+}
+async function saveAccountIntake(collectionName: 'productEnquiries' | 'wtbEnquiries' | 'wtsEnquiries', refId: string, payload: Record<string, unknown>, kind: 'BUY' | 'WTB' | 'SELL') {
+  const user = auth.currentUser;
+  const uid = user?.emailVerified ? user.uid : undefined;
+  const batch = writeBatch(db);
+  if (uid) {
+    payload.ownerUid = uid;
+    batch.set(accountActivityRef(uid, refId), {
+      kind, reference: refId,
+      title: kind === 'SELL' ? payload.exactModel : payload.productName,
+      status: 'ENQUIRY RECEIVED',
+      ...(kind === 'BUY' ? { productId: payload.productId } : {}),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  batch.set(doc(db, collectionName, refId), payload);
+  await batch.commit();
+}
+
 // ---------------------------------------------------------------------------
 export async function submitProductEnquiry(input: {
   productId: string;
@@ -252,7 +276,7 @@ export async function submitProductEnquiry(input: {
   if (input.email?.trim()) payload.email = input.email.trim().slice(0, 120);
 
   try {
-    await setDoc(doc(db, 'productEnquiries', refId), payload);
+    await saveAccountIntake('productEnquiries', refId, payload, 'BUY');
     return refId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `productEnquiries/${refId}`);
@@ -300,7 +324,7 @@ export async function submitWtbEnquiry(input: {
   if (input.referenceImageUrl?.trim()) payload.referenceImageUrl = input.referenceImageUrl.trim().slice(0, 600);
 
   try {
-    await setDoc(doc(db, 'wtbEnquiries', refId), payload);
+    await saveAccountIntake('wtbEnquiries', refId, payload, 'WTB');
     return refId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `wtbEnquiries/${refId}`);
@@ -332,6 +356,7 @@ export async function submitWtsEnquiry(input: {
   ownerConfirmed: boolean;
   inspectionAgreed: boolean;
   assuranceRequested?: boolean;
+  linkSellerProfile?: boolean;
 }): Promise<string> {
   const refId = generateRefId('WTS');
   const payload: Record<string, unknown> = {
@@ -366,7 +391,13 @@ export async function submitWtsEnquiry(input: {
   if (input.notes?.trim()) payload.notes = input.notes.trim().slice(0, 2000);
 
   try {
-    await setDoc(doc(db, 'wtsEnquiries', refId), payload);
+    if (input.linkSellerProfile) {
+      const user = auth.currentUser;
+      if (!user?.emailVerified) throw new Error('Sign in to link a seller profile.');
+      // The rule checks that this is the caller's own published profile.
+      payload.sellerUid = user.uid;
+    }
+    await saveAccountIntake('wtsEnquiries', refId, payload, 'SELL');
     return refId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `wtsEnquiries/${refId}`);
@@ -458,6 +489,7 @@ function productPayload(product: ProductInput): Record<string, unknown> {
     tspcStatus: product.tspcStatus,
     warrantyAvailable: Boolean(product.warrantyAvailable),
     sellerType: product.sellerType,
+    ...(product.sellerUid ? { sellerUid: product.sellerUid } : {}),
     stockOwnership: product.stockOwnership,
     location: product.location.trim().slice(0, 100),
     status: product.status,
@@ -503,8 +535,13 @@ export async function convertWtsToDraft(enquiryId: string, product: ProductInput
     const published = await tx.get(publicRef);
     if (!enquiry.exists() || enquiry.data().convertedProductId || enquiry.data().status === 'REJECTED' ||
         previous.exists() || published.exists()) throw new Error('This submission cannot be converted again.');
-    tx.set(draft, { ...productPayload({ ...product, productCode: id, status: 'UNAVAILABLE' }), createdAt: serverTimestamp() });
+    const submitted = enquiry.data();
+    tx.set(draft, { ...productPayload({ ...product, sellerUid: submitted.sellerUid || undefined, productCode: id, status: 'UNAVAILABLE' }), createdAt: serverTimestamp() });
     tx.update(source, { status: 'CONVERTED', convertedProductId: id, updatedAt: serverTimestamp() });
+    if (submitted.ownerUid) tx.set(accountActivityRef(submitted.ownerUid, enquiryId), {
+      kind: 'SELL', reference: enquiryId, title: submitted.exactModel,
+      status: 'CONVERTED', productId: id, updatedAt: serverTimestamp(),
+    });
   });
   await logAdminAction('CREATE', 'listingDrafts', id, 'Created private draft from WTS ' + enquiryId);
   return id;
@@ -519,7 +556,7 @@ export async function publishListingDraft(id: string, product: ProductInput): Pr
     const source = await tx.get(draft);
     const existing = await tx.get(target);
     if (!source.exists() || existing.exists()) throw new Error('Draft no longer exists or is already published.');
-    tx.set(target, { ...productPayload({ ...product, productCode: source.data().productCode }), viewCount: source.data().viewCount ?? 0, createdAt: serverTimestamp() });
+    tx.set(target, { ...productPayload({ ...product, sellerUid: source.data().sellerUid, productCode: source.data().productCode }), viewCount: source.data().viewCount ?? 0, createdAt: serverTimestamp() });
     tx.delete(draft);
   });
   await logAdminAction('PUBLISH', 'products', id, 'Reviewed and published listing ' + product.name);
@@ -543,7 +580,14 @@ export async function moveInactiveListingToDraft(id: string): Promise<void> {
 
 export async function deleteDocumentByPath(colName: string, docId: string, label: string): Promise<void> {
   try {
-    await deleteDoc(doc(db, colName, docId));
+    if (['wtsEnquiries','wtbEnquiries','productEnquiries'].includes(colName)) {
+      await runTransaction(db, async tx => {
+        const target = doc(db, colName, docId);
+        const source = await tx.get(target);
+        if (source.exists() && source.data().ownerUid) tx.delete(accountActivityRef(source.data().ownerUid, docId));
+        tx.delete(target);
+      });
+    } else await deleteDoc(doc(db, colName, docId));
     await logAdminAction('DELETE', colName, docId, `Deleted ${label}`);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${colName}/${docId}`);
@@ -557,7 +601,22 @@ export async function updateAdminDoc(
   auditSummary: string
 ): Promise<void> {
   try {
-    await updateDoc(doc(db, colName, docId), { ...updates, updatedAt: serverTimestamp() });
+    if ((colName === 'wtsEnquiries' || colName === 'productEnquiries' || colName === 'wtbEnquiries') && 'status' in updates) {
+      await runTransaction(db, async tx => {
+        const target = doc(db, colName, docId);
+        const existing = await tx.get(target);
+        if (!existing.exists()) throw new Error('Enquiry no longer exists.');
+        const current = existing.data();
+        const isSell = colName === 'wtsEnquiries';
+        tx.update(target, { ...updates, updatedAt: serverTimestamp() });
+        if (current.ownerUid) tx.set(accountActivityRef(current.ownerUid, docId), {
+          kind: isSell ? 'SELL' : colName === 'wtbEnquiries' ? 'WTB' : 'BUY', reference: docId,
+          title: isSell ? current.exactModel : current.productName,
+          status: updates.status, ...((isSell ? current.convertedProductId : current.productId) ? { productId: isSell ? current.convertedProductId : current.productId } : {}),
+          updatedAt: serverTimestamp(),
+        });
+      });
+    } else await updateDoc(doc(db, colName, docId), { ...updates, updatedAt: serverTimestamp() });
     await logAdminAction('UPDATE', colName, docId, auditSummary);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `${colName}/${docId}`);
