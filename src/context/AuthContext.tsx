@@ -22,8 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [checkingAdmin, setCheckingAdmin] = useState(false);
 
   useEffect(() => {
+    let revision = 0;
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      const currentRevision = ++revision;
       setUser(nextUser);
+      setIsAdmin(false);
       if (!nextUser) {
         setIsAdmin(false);
         setCheckingAdmin(false);
@@ -38,13 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isBootstrapAdmin) {
         setIsAdmin(true);
       } else {
-        const hasAdminDoc = await checkIsUserAdminDoc(nextUser.uid);
+        const hasAdminDoc = await checkIsUserAdminDoc(nextUser.uid).catch(() => false);
+        if (currentRevision !== revision) return;
         setIsAdmin(hasAdminDoc);
       }
       setCheckingAdmin(false);
       setAuthReady(true);
     });
-    return unsub;
+    return () => { revision++; unsub(); };
   }, []);
 
   const signInWithGoogle = async () => {
