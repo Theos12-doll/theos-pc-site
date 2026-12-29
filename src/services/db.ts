@@ -1,3 +1,4 @@
+import { addAdminNotice } from './marketplaceNotices';
 import {
   addDoc,
   collection,
@@ -538,10 +539,10 @@ export async function convertWtsToDraft(enquiryId: string, product: ProductInput
     const submitted = enquiry.data();
     tx.set(draft, { ...productPayload({ ...product, sellerUid: submitted.sellerUid || undefined, productCode: id, status: 'UNAVAILABLE' }), createdAt: serverTimestamp() });
     tx.update(source, { status: 'CONVERTED', convertedProductId: id, updatedAt: serverTimestamp() });
-    if (submitted.ownerUid) tx.set(accountActivityRef(submitted.ownerUid, enquiryId), {
+    if (submitted.ownerUid) { addAdminNotice(tx, submitted.ownerUid, 'ACTIVITY', enquiryId, 'Your sell submission was reviewed and converted to a draft.'); tx.set(accountActivityRef(submitted.ownerUid, enquiryId), {
       kind: 'SELL', reference: enquiryId, title: submitted.exactModel,
       status: 'CONVERTED', productId: id, updatedAt: serverTimestamp(),
-    });
+    }); }
   });
   await logAdminAction('CREATE', 'listingDrafts', id, 'Created private draft from WTS ' + enquiryId);
   return id;
@@ -556,8 +557,17 @@ export async function publishListingDraft(id: string, product: ProductInput): Pr
     const source = await tx.get(draft);
     const existing = await tx.get(target);
     if (!source.exists() || existing.exists()) throw new Error('Draft no longer exists or is already published.');
+    const original = id.startsWith('PRD-') ? await tx.get(doc(db, 'wtsEnquiries', id.slice(4))) : null;
     tx.set(target, { ...productPayload({ ...product, sellerUid: source.data().sellerUid, productCode: source.data().productCode }), viewCount: source.data().viewCount ?? 0, createdAt: serverTimestamp() });
     tx.delete(draft);
+    if (original?.exists() && original.data().convertedProductId === id && original.data().ownerUid) {
+      const submitted = original.data();
+      addAdminNotice(tx, submitted.ownerUid, 'ACTIVITY', original.id, 'Your reviewed listing was published.');
+      tx.set(accountActivityRef(submitted.ownerUid, original.id), {
+        kind: 'SELL', reference: original.id, title: submitted.exactModel,
+        status: 'PUBLISHED', productId: id, updatedAt: serverTimestamp(),
+      });
+    }
   });
   await logAdminAction('PUBLISH', 'products', id, 'Reviewed and published listing ' + product.name);
 }
@@ -609,12 +619,12 @@ export async function updateAdminDoc(
         const current = existing.data();
         const isSell = colName === 'wtsEnquiries';
         tx.update(target, { ...updates, updatedAt: serverTimestamp() });
-        if (current.ownerUid) tx.set(accountActivityRef(current.ownerUid, docId), {
+        if (current.ownerUid) { if (updates.status !== current.status) addAdminNotice(tx, current.ownerUid, 'ACTIVITY', docId, 'Request updated: ' + String(updates.status)); tx.set(accountActivityRef(current.ownerUid, docId), {
           kind: isSell ? 'SELL' : colName === 'wtbEnquiries' ? 'WTB' : 'BUY', reference: docId,
           title: isSell ? current.exactModel : current.productName,
           status: updates.status, ...((isSell ? current.convertedProductId : current.productId) ? { productId: isSell ? current.convertedProductId : current.productId } : {}),
           updatedAt: serverTimestamp(),
-        });
+        }); }
       });
     } else await updateDoc(doc(db, colName, docId), { ...updates, updatedAt: serverTimestamp() });
     await logAdminAction('UPDATE', colName, docId, auditSummary);
